@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { apiFetch } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
@@ -14,6 +14,15 @@ export default function EventDetailPage() {
   const [unpaidUnits, setUnpaidUnits] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [event, setEvent] = useState(null);
+
+  useEffect(() => {
+    apiFetch('/events/upcoming').then((data) => {
+      const found = data.events.find((ev) => ev.id === id);
+      if (found) return setEvent(found);
+      return apiFetch('/events/past').then((data2) => setEvent(data2.events.find((ev) => ev.id === id)));
+    });
+  }, [id]);
 
   async function handleRegister() {
     setError('');

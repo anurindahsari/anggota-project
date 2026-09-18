@@ -5,10 +5,32 @@ import { randomUUID } from 'crypto';
 // GET /events/upcoming
 export async function listUpcomingEvents(req, res) {
   const { rows } = await query(
-    `SELECT id, title, event_date, location, requires_paid_membership
+    `SELECT id, title, event_date, location, requires_paid_membership, notulensi_url, notulensi_uploaded_at
      FROM events WHERE event_date >= now() ORDER BY event_date ASC`
   );
   res.json({ events: rows });
+}
+
+// GET /events/past
+export async function listPastEvents(req, res) {
+  const { rows } = await query(
+    `SELECT id, title, event_date, location, notulensi_url, notulensi_uploaded_at
+     FROM events WHERE event_date < now() ORDER BY event_date DESC`
+  );
+  res.json({ events: rows });
+}
+
+// PATCH /events/:id/notulensi  (admin only)  { notulensiUrl }
+export async function updateEventNotulensi(req, res) {
+  const { id } = req.params;
+  const { notulensiUrl } = req.body;
+  if (!notulensiUrl) return res.status(400).json({ error: 'File notulensi wajib diupload.' });
+
+  await query(
+    `UPDATE events SET notulensi_url = $1, notulensi_uploaded_at = now() WHERE id = $2`,
+    [notulensiUrl, id]
+  );
+  res.json({ message: 'Notulensi berhasil diupload.' });
 }
 
 // GET /events/public/:id  (tanpa requireAuth - buat halaman promosi yang bisa dishare ke luar)
