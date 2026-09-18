@@ -12,12 +12,16 @@ export default function DashboardPage() {
   const router = useRouter();
   const [units, setUnits] = useState(null);
   const [error, setError] = useState('');
+  const [upcomingCount, setUpcomingCount] = useState(0);
 
   useEffect(() => {
     if (!ready) return;
     apiFetch('/owners/me/summary')
       .then((data) => setUnits(data.units))
       .catch((err) => setError(err.message));
+    apiFetch('/events/upcoming')
+      .then((data) => setUpcomingCount(data.events.length))
+      .catch(() => {});
   }, [ready]);
 
   function handleLogout() {
@@ -48,7 +52,7 @@ export default function DashboardPage() {
       <div className="page-wide">
         <div className="row-between" style={{ marginBottom: 16 }}>
           <Link href="/events" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-            Event terdekat →
+            Event terdekat {upcomingCount > 0 ? `(${upcomingCount})` : ''} →
           </Link>
           <button onClick={handleLogout} className="btn btn-secondary btn-sm">Keluar</button>
         </div>

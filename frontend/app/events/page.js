@@ -6,12 +6,6 @@ import { apiFetch } from '../../lib/api';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 
-function isNotulensiBaru(uploadedAt) {
-  if (!uploadedAt) return false;
-  const days = (Date.now() - new Date(uploadedAt).getTime()) / (1000 * 60 * 60 * 24);
-  return days <= 7;
-}
-
 function EventCard({ e }) {
   return (
     <Link href={`/events/${e.id}`}>
@@ -24,8 +18,8 @@ function EventCard({ e }) {
               {e.location ? ` · ${e.location}` : ''}
             </div>
           </div>
-          {e.notulensi_url && isNotulensiBaru(e.notulensi_uploaded_at) && (
-            <span className="badge badge-success">Notulensi Baru</span>
+          {e.notulensi_url && !e.notulensi_read && (
+            <span className="badge badge-success">Notulensi belum dibaca</span>
           )}
         </div>
       </div>

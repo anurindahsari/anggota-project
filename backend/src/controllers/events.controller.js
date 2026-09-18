@@ -5,8 +5,12 @@ import { randomUUID } from 'crypto';
 // GET /events/upcoming
 export async function listUpcomingEvents(req, res) {
   const { rows } = await query(
-    `SELECT id, title, event_date, location, requires_paid_membership, notulensi_url, notulensi_uploaded_at
-     FROM events WHERE event_date >= now() ORDER BY event_date ASC`
+    `SELECT e.id, e.title, e.event_date, e.location, e.requires_paid_membership, e.notulensi_url, e.notulensi_uploaded_at,
+            (nr.owner_id IS NOT NULL) AS notulensi_read
+     FROM events e
+     LEFT JOIN notulensi_reads nr ON nr.event_id = e.id AND nr.owner_id = $1
+     WHERE e.event_date >= now() ORDER BY e.event_date ASC`,
+    [req.ownerId]
   );
   res.json({ events: rows });
 }
@@ -14,10 +18,25 @@ export async function listUpcomingEvents(req, res) {
 // GET /events/past
 export async function listPastEvents(req, res) {
   const { rows } = await query(
-    `SELECT id, title, event_date, location, notulensi_url, notulensi_uploaded_at
-     FROM events WHERE event_date < now() ORDER BY event_date DESC`
+    `SELECT e.id, e.title, e.event_date, e.location, e.notulensi_url, e.notulensi_uploaded_at,
+            (nr.owner_id IS NOT NULL) AS notulensi_read
+     FROM events e
+     LEFT JOIN notulensi_reads nr ON nr.event_id = e.id AND nr.owner_id = $1
+     WHERE e.event_date < now() ORDER BY e.event_date DESC`,
+    [req.ownerId]
   );
   res.json({ events: rows });
+}
+
+// POST /events/:id/notulensi/read
+export async function markNotulensiRead(req, res) {
+  const { id } = req.params;
+  await query(
+    `INSERT INTO notulensi_reads (owner_id, event_id) VALUES ($1, $2)
+     ON CONFLICT (owner_id, event_id) DO NOTHING`,
+    [req.ownerId, id]
+  );
+  res.json({ message: 'Ditandai sudah dibaca.' });
 }
 
 // PATCH /events/:id/notulensi  (admin only)  { notulensiUrl }
