@@ -13,6 +13,19 @@ export function clearToken() {
   localStorage.removeItem('token');
 }
 
+// Baca role dari token (JWT) tanpa perlu request tambahan ke server.
+// Ini cuma buat tampilan (munculin tombol Admin) - keamanan sebenarnya tetap dicek di backend.
+export function getRole() {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    return payload.role || null;
+  } catch {
+    return null;
+  }
+}
+
 // Wrapper tipis di atas fetch: nempelin base URL, header auth, dan ngelempar
 // pesan error dari backend (bukan cuma "Failed to fetch") biar gampang ditampilkan di UI.
 export async function apiFetch(path, options = {}) {

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { getToken } from '../lib/api';
+import { getToken, getRole } from '../lib/api';
 
 const LINKS = [
   { href: '/', label: 'Beranda' },
@@ -15,9 +15,11 @@ const LINKS = [
 export default function PublicNav() {
   const pathname = usePathname();
   const [loggedIn, setLoggedIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     setLoggedIn(!!getToken());
+    setIsAdmin(getRole() === 'admin');
   }, [pathname]);
 
   return (
@@ -44,6 +46,11 @@ export default function PublicNav() {
           ))}
         </nav>
 
+        {isAdmin && (
+          <Link href="/admin">
+            <button className="btn btn-secondary btn-sm">Admin</button>
+          </Link>
+        )}
         <Link href={loggedIn ? '/dashboard' : '/login'}>
           <button className="btn btn-primary btn-sm">{loggedIn ? 'Dashboard' : 'Masuk'}</button>
         </Link>
