@@ -44,6 +44,9 @@ export default function PublicNav() {
               {link.label}
             </Link>
           ))}
+          <a href="https://padelday.hiswanamigassby.com/" className="public-nav-link">
+            Padel Day
+          </a>
         </nav>
 
         {isAdmin && (
