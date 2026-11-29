@@ -24,13 +24,17 @@ export async function createChargeHandler(req, res) {
 export async function submitManualProofHandler(req, res) {
   const { businessUnitId, periodId, amount, proofUrl } = req.body;
 
-  await query(
+  const { rows } = await query(
     `INSERT INTO payments (business_unit_id, period_id, amount, method, status, proof_url)
-     VALUES ($1, $2, $3, 'manual_transfer', 'pending', $4)`,
+     VALUES ($1, $2, $3, 'manual_transfer', 'pending', $4)
+     RETURNING id`,
     [businessUnitId, periodId, amount, proofUrl]
   );
 
-  res.json({ message: 'Bukti transfer diterima, menunggu verifikasi admin.' });
+  res.json({
+    message: 'Bukti transfer diterima, menunggu verifikasi admin.',
+    reference: `IUR-${String(rows[0].id).replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+  });
 }
 
 // POST /payments/webhook/midtrans

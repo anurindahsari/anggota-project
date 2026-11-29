@@ -16,6 +16,7 @@ const router = Router();
 router.get('/upcoming', requireAuth, listUpcomingEvents); // privat - anggota saja
 router.get('/past', requireAuth, listPastEvents);
 router.post('/:id/notulensi/read', requireAuth, markNotulensiRead);
+router.post('/:id/notulensi/read', requireAuth, markNotulensiRead);
 router.patch('/:id/notulensi', requireAuth, requireAdmin, updateEventNotulensi);
 router.post('/', requireAuth, requireAdmin, createEventAdmin);
 router.get('/public/:id', getPublicEvent); // tanpa requireAuth, sengaja bisa diakses siapa saja

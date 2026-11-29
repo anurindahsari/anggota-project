@@ -81,7 +81,8 @@ export async function getMySummary(req, res) {
        bu.id, bu.business_name, bu.unit_number,
        mp.id AS period_id, mp.name AS period_name,
        COALESCE(bu.standard_amount_due, mp.amount_due) AS amount_due,
-       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'verified'), 0) AS amount_paid
+       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'verified'), 0) AS amount_paid,
+       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'pending'), 0) AS amount_pending
      FROM business_units bu
      CROSS JOIN membership_periods mp
      LEFT JOIN payments p ON p.business_unit_id = bu.id AND p.period_id = mp.id
@@ -99,6 +100,7 @@ export async function getMySummary(req, res) {
     period: u.period_name,
     amountDue: Number(u.amount_due),
     amountPaid: Number(u.amount_paid),
+    pendingAmount: Number(u.amount_pending),
     shortfall: Math.max(Number(u.amount_due) - Number(u.amount_paid), 0),
     status: Number(u.amount_paid) >= Number(u.amount_due) ? 'lunas' : 'kurang',
   }));

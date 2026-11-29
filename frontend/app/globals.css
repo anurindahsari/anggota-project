@@ -452,3 +452,86 @@ textarea.input { resize: vertical; font-family: inherit; }
     justify-content: center;
   }
 }
+
+
+/* ===== UI/UX upgrade 2026-11 ===== */
+/* 1. Kontras: teks redup 2,52:1 -> 4,59:1 (WCAG AA 4,5:1) */
+:root {
+  --text-muted: #6B7385;
+  --warn: #8A5300;
+  --warn-bg: #FFF4DB;
+  --shadow-soft: 0 1px 2px rgba(16, 19, 31, 0.04), 0 4px 16px rgba(53, 95, 247, 0.06);
+}
+
+/* 2. Target sentuh minimal 44px, isian 16px (cegah zoom otomatis di iPhone) */
+.btn { min-height: 44px; }
+.btn-sm { min-height: 40px; padding-left: 14px; padding-right: 14px; }
+.input, select.input, textarea.input { min-height: 44px; font-size: 16px; }
+.public-nav-link, .topnav-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* 3. Fokus keyboard yang jelas */
+a:focus-visible, button:focus-visible, .btn:focus-visible,
+.input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(53, 95, 247, 0.55);
+  outline-offset: 2px;
+}
+
+/* 4. Status: titik penanda + satu warna baru "menunggu verifikasi" */
+.badge::before {
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 7px;
+  flex: 0 0 auto;
+}
+.badge-pending { background: var(--warn-bg); color: var(--warn); }
+
+/* 5. Angka rapi sejajar */
+.stat-value, .list-item-meta, .badge, td, th { font-variant-numeric: tabular-nums; }
+.stat-value { letter-spacing: -0.02em; }
+
+/* 6. Kartu lebih halus */
+.card, .stat-card { box-shadow: var(--shadow-soft); }
+
+/* 7. Layar sempit: tabel bisa digeser, jarak lebih lega, aksi tidak menumpuk */
+@media (max-width: 640px) {
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .page, .page-wide { padding-left: 16px; padding-right: 16px; }
+  .row-between { flex-wrap: wrap; gap: 10px; }
+  .list-item { padding-top: 16px; padding-bottom: 16px; }
+}
+
+/* 8. Hormati pengaturan "kurangi gerakan" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* 9. Panel konfirmasi setelah kirim bukti (pola GOV.UK confirmation page) */
+.confirm-panel { border-left: 4px solid var(--success); }
+.confirm-title { font-size: 20px; font-weight: 700; color: var(--success); margin-bottom: 6px; }
+.confirm-ref { font-size: 15px; margin: 0 0 4px; }
+.confirm-sum { color: var(--text-secondary); font-size: 14px; margin-bottom: 18px; }
+.confirm-h { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.confirm-steps { padding-left: 20px; margin: 0; font-size: 14.5px; line-height: 1.6; }
+.confirm-steps li + li { margin-top: 6px; }
+
+/* 10. Bilah navigasi bawah (ponsel, setelah masuk) */
+.bottom-nav { display: none; }
+@media (max-width: 768px) {
+  .bottom-nav {
+    display: flex;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(53, 95, 247, 0.07);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-nav-item {
+    flex: 1; min-height: 56px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 12px; font-weight: 500; color: var(--text-secondary);
+  }
+  .bottom-nav-item.active { color: var(--brand); font-weight: 600; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}

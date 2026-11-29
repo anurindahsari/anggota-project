@@ -1,5 +1,6 @@
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import BottomNav from '../components/BottomNav';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
     <html lang="id" className={jakarta.variable}>
       <body style={{ fontFamily: 'var(--font-jakarta), system-ui, sans-serif' }}>
         {children}
+        <BottomNav />
       </body>
     </html>
   );

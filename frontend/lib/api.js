@@ -1,5 +1,13 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
+// Alamat berkas upload dari backend berbentuk relatif (/uploads/xxx). Tambah alamat API supaya
+// gambar/PDF tidak dicari di domain Vercel.
+export function fileUrl(url) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
 export function getToken() {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('token');

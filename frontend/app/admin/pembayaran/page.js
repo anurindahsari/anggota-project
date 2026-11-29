@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../../../lib/api';
+import { apiFetch, fileUrl } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
 
@@ -76,11 +76,11 @@ export default function ApprovePembayaranPage() {
                 </button>
               </div>
               {p.proof_url && (
-                <a href={p.proof_url} target="_blank" rel="noopener noreferrer">
+                <a href={fileUrl(p.proof_url)} target="_blank" rel="noopener noreferrer">
                   <img
-                    src={p.proof_url}
+                    src={fileUrl(p.proof_url)}
                     alt="Bukti transfer"
-                    style={{ maxWidth: 280, borderRadius: 8, border: '1px solid var(--border)' }}
+                    style={{ maxWidth: '100%', width: 280, borderRadius: 8, border: '1px solid var(--border)' }}
                   />
                 </a>
               )}

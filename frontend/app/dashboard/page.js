@@ -60,6 +60,12 @@ export default function DashboardPage() {
         <h1 className="page-title">Dashboard</h1>
         <p className="page-subtitle">Status iuran seluruh badan usaha kamu. Klik salah satu untuk lihat detail & ubah data.</p>
 
+        {units.some((u) => u.status !== 'lunas' && u.pendingAmount > 0) && (
+          <div className="alert alert-muted" style={{ marginBottom: 16 }}>
+            Bukti transfer kamu sudah kami terima dan sedang dicek admin. Status akan berubah jadi Lunas setelah diverifikasi.
+          </div>
+        )}
+
         <div className="stat-grid">
           <div className="stat-card">
             <div className="stat-label">Jumlah badan usaha</div>
@@ -85,6 +91,8 @@ export default function DashboardPage() {
               </Link>
               {u.status === 'lunas' ? (
                 <span className="badge badge-success">Lunas</span>
+              ) : u.pendingAmount > 0 ? (
+                <span className="badge badge-pending">Menunggu verifikasi</span>
               ) : (
                 <Link href={`/pay/${u.businessUnitId}?periodId=${u.periodId}&amount=${u.shortfall}&name=${encodeURIComponent(u.businessName)}`}>
                   <button className="btn btn-primary btn-sm">Bayar Rp{u.shortfall.toLocaleString('id-ID')}</button>

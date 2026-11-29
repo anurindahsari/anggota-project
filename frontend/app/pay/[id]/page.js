@@ -21,6 +21,7 @@ export default function PayPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  const [reference, setReference] = useState('');
   const [copied, setCopied] = useState(false);
 
   function handleCopyAccount() {
@@ -47,7 +48,7 @@ export default function PayPage() {
       const uploadData = await uploadRes.json();
       if (!uploadRes.ok) throw new Error(uploadData.error || 'Upload gagal.');
 
-      await apiFetch('/payments/manual', {
+      const created = await apiFetch('/payments/manual', {
         method: 'POST',
         body: JSON.stringify({
           businessUnitId: id,
@@ -57,6 +58,7 @@ export default function PayPage() {
         }),
       });
 
+      setReference(created.reference || '');
       setDone(true);
     } catch (err) {
       setError(err.message);
@@ -81,8 +83,26 @@ export default function PayPage() {
         </p>
 
         {done ? (
-          <div className="alert alert-success">
-            Bukti transfer diterima. Status akan berubah jadi <strong>Lunas</strong> setelah diverifikasi admin.
+          <div className="card confirm-panel" role="status">
+            <div className="confirm-title">Bukti transfer diterima</div>
+            {reference && (
+              <p className="confirm-ref">Nomor referensi: <strong>{reference}</strong></p>
+            )}
+            <div className="confirm-sum">
+              {businessName} · Rp{Number(amount || 0).toLocaleString('id-ID')}
+            </div>
+
+            <h2 className="confirm-h">Apa yang terjadi berikutnya</h2>
+            <ol className="confirm-steps">
+              <li>Admin DPC Surabaya mencocokkan bukti transfer dengan mutasi rekening.</li>
+              <li>Status unit usaha berubah dari <em>Menunggu verifikasi</em> menjadi <strong>Lunas</strong>, biasanya dalam 1–3 hari kerja.</li>
+              <li>Kamu tidak perlu mengirim bukti lagi. Simpan nomor referensi di atas bila perlu bertanya.</li>
+            </ol>
+
+            <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
+              <Link href="/dashboard"><button className="btn btn-primary">Kembali ke Dashboard</button></Link>
+              <Link href="/kontak"><button className="btn btn-secondary">Hubungi sekretariat</button></Link>
+            </div>
           </div>
         ) : (
           <>
