@@ -55,7 +55,7 @@ export default function PublicNav() {
           </Link>
         )}
         <Link href={loggedIn ? '/dashboard' : '/login'}>
-          <button className="btn btn-primary btn-sm">{loggedIn ? 'Dashboard' : 'Masuk'}</button>
+          <button className={`btn btn-primary btn-sm ${loggedIn ? 'hide-mobile' : ''}`}>{loggedIn ? 'Dashboard' : 'Masuk'}</button>
         </Link>
       </div>
     </div>
