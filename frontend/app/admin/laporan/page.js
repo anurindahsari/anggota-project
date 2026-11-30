@@ -16,7 +16,7 @@ const ACTION = {
   owner_updated: 'Data pemilik diubah',
   unit_updated: 'Data unit usaha diubah',
   phone_changed: 'Nomor WhatsApp diganti oleh pemilik',
-  rate_changed: 'Tarif iuran per bulan diubah',
+  rate_changed: 'Tarif iuran per bulan unit diubah',
 };
 const FIELD = { full_name: 'Nama', phone: 'Nomor HP', status: 'Status', business_name: 'Nama usaha', business_type: 'Bidang usaha', unit_number: 'Nomor unit', address: 'Alamat', city: 'Kota', contact_email: 'Email' };
 
@@ -25,7 +25,7 @@ const wib = (d) => new Date(d).toLocaleString('id-ID', { day: 'numeric', month: 
 function detailOf(h) {
   const o = h.old_value || {}, n = h.new_value || {};
   if (h.action.startsWith('report_set_')) return `${o.status || '-'} → ${n.status}${n.period ? ` · ${n.period}` : ''}`;
-  if (h.action === 'rate_changed') return `Perubahan 1: ${o.c1} → ${n.c1}. Perubahan 2: ${o.c2} → ${n.c2}.`;
+  if (h.action === 'rate_changed') return `Sebelumnya: ${o.tarif}. Menjadi: ${n.tarif}.`;
   if (h.action === 'payment_verified') return 'Status menjadi Lunas';
   if (h.action === 'payment_rejected') return null; // alasan tampil sebagai catatan
   const keys = Object.keys(n);
@@ -132,7 +132,7 @@ export default function LaporanPage() {
           <div className="lp-num">1</div>
           <div className="lp-body">
             <h2>Unduh laporan</h2>
-            <p>Satu baris per unit usaha: iuran per bulan, yang seharusnya sudah dibayar sampai bulan ini, yang sudah dibayar, dan kurang bayarnya. Kolom kuning dan lembar &ldquo;Tarif Iuran&rdquo; dipakai untuk koreksi.</p>
+            <p>Satu baris per unit usaha: iuran per bulan, yang seharusnya sudah dibayar sampai bulan ini, yang sudah dibayar, dan kurang bayarnya. Kolom kuning dipakai untuk koreksi.</p>
             <div className="lp-actions">
               {periods.length > 1 && (
                 <select className="input lp-select" value={periodId} onChange={(e) => setPeriodId(e.target.value)} aria-label="Periode iuran">
@@ -150,7 +150,7 @@ export default function LaporanPage() {
           <div className="lp-num">2</div>
           <div className="lp-body">
             <h2>Sudah dikoreksi? Unggah kembali</h2>
-            <p>Di Excel: ganti kolom <b>Status</b> pada baris yang perlu dikoreksi lalu isi <b>Catatan koreksi</b>, dan/atau isi <b>Perubahan 1 dan 2</b> di lembar Tarif Iuran. Simpan, lalu pilih filenya di sini. Belum ada yang berubah sebelum kamu menekan Terapkan.</p>
+            <p>Di Excel: ganti kolom <b>Status</b> pada baris yang perlu dikoreksi lalu isi <b>Catatan koreksi</b>, dan/atau isi <b>Perubahan 1 dan 2</b> (nominal baru per bulan dan bulan mulai berlaku) pada baris unitnya. Simpan, lalu pilih filenya di sini. Belum ada yang berubah sebelum kamu menekan Terapkan.</p>
             <div className="lp-actions">
               <input ref={fileRef} className="input" type="file" accept=".xlsx" aria-label="File Excel hasil koreksi"
                 onChange={(e) => { setFile(e.target.files[0] || null); setPreview(null); setError(''); setDone(''); }} />
@@ -166,21 +166,7 @@ export default function LaporanPage() {
                   {preview.counts.error > 0 && <span className="badge badge-danger">{preview.counts.error} perlu diperbaiki</span>}
                   {preview.counts.skip > 0 && <span className="badge">{preview.counts.skip} dilewati</span>}
                 </div>
-                {preview.rate && (
-                  <div className={`lp-change ${preview.rate.state === 'ok' ? 'lp-ok' : 'lp-error'}`} style={{ marginTop: 12 }}>
-                    <div className="lp-change-top"><b>Tarif iuran per bulan</b></div>
-                    {preview.rate.state === 'ok' ? (
-                      <div style={{ marginTop: 4 }}>
-                        <div>Perubahan 1: {preview.rate.to.c1}</div>
-                        <div>Perubahan 2: {preview.rate.to.c2}</div>
-                        <div style={{ marginTop: 6 }}>
-                          Dampaknya: <b>{preview.rate.impact.toKurang}</b> unit yang tadinya Lunas menjadi Belum lunas, dan <b>{preview.rate.impact.toLunas}</b> unit menjadi Lunas.
-                        </div>
-                      </div>
-                    ) : <div style={{ marginTop: 4 }}>{preview.rate.message} Perubahan tarif tidak ikut diterapkan.</div>}
-                  </div>
-                )}
-                {rows.length === 0 && !preview.rate && <p className="text-secondary" style={{ marginTop: 12 }}>Tidak ada status atau tarif yang diubah, jadi tidak ada yang berubah.</p>}
+                {rows.length === 0 && <p className="text-secondary" style={{ marginTop: 12 }}>Tidak ada status atau tarif yang diubah, jadi tidak ada yang berubah.</p>}
                 <div className="lp-changes">
                   {rows.map((c) => (
                     <div key={c.unitId} className={`lp-change lp-${c.state}`}>
@@ -189,17 +175,23 @@ export default function LaporanPage() {
                         <span className="text-secondary">baris {c.row}</span>
                       </div>
                       {c.owner && <div className="text-secondary" style={{ fontSize: 13 }}>{c.owner}{c.unitNumber ? ` · ${c.unitNumber}` : ''}</div>}
-                      {c.state === 'ok' && <div style={{ marginTop: 4 }}>{c.from} → <b>{c.to}</b>. Catatan: {c.note}</div>}
+                      {c.state === 'ok' && c.statusChange && <div style={{ marginTop: 4 }}>Status: {c.from} → <b>{c.to}</b>. Catatan: {c.note}</div>}
+                      {c.state === 'ok' && c.rate && (
+                        <div style={{ marginTop: 4 }}>
+                          Tarif: <b>{c.rate.to}</b>
+                          <div className="text-secondary" style={{ fontSize: 13 }}>Sebelumnya: {c.rate.from}. Setelah ini unit {c.rate.statusAfter === 'Lunas' ? 'tetap/menjadi Lunas' : 'berstatus Belum lunas'}.</div>
+                        </div>
+                      )}
                       {c.state !== 'ok' && <div style={{ marginTop: 4 }}>{c.message}</div>}
                     </div>
                   ))}
                 </div>
-                {(preview.counts.error > 0 || preview.rate?.state === 'error') && (preview.counts.ok > 0 || preview.rate?.state === 'ok') && (
+                {preview.counts.error > 0 && preview.counts.ok > 0 && (
                   <p className="text-secondary" style={{ fontSize: 13, marginTop: 10 }}>Bagian yang perlu diperbaiki tidak ikut diterapkan. Kamu bisa memperbaikinya di Excel lalu mengunggah lagi.</p>
                 )}
                 <div className="lp-actions" style={{ marginTop: 14 }}>
-                  <button type="button" className="btn btn-primary" disabled={(preview.counts.ok === 0 && preview.rate?.state !== 'ok') || busy !== ''} onClick={handleApply}>
-                    {busy === 'apply' ? 'Menerapkan...' : `Terapkan ${preview.counts.ok + (preview.rate?.state === 'ok' ? 1 : 0)} perubahan`}
+                  <button type="button" className="btn btn-primary" disabled={preview.counts.ok === 0 || busy !== ''} onClick={handleApply}>
+                    {busy === 'apply' ? 'Menerapkan...' : `Terapkan ${preview.counts.ok} perubahan`}
                   </button>
                   <button type="button" className="btn btn-secondary" disabled={busy !== ''} onClick={resetUpload}>Batal</button>
                 </div>

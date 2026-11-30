@@ -51,23 +51,26 @@ const summarize = (changes) => ({
   ok: changes.filter((c) => c.state === 'ok').length,
   error: changes.filter((c) => c.state === 'error').length,
   skip: changes.filter((c) => c.state === 'skip').length,
+  status: changes.filter((c) => c.state === 'ok' && c.statusChange).length,
+  rate: changes.filter((c) => c.state === 'ok' && c.rate).length,
 });
+const slim = (changes) => changes.map((c) => ({ ...c, rate: c.rate ? { from: c.rate.from, to: c.rate.to, statusAfter: c.rate.statusAfter } : undefined }));
 
 // POST /admin/report/preview  (multipart: file)  -> daftar perubahan, belum mengubah apa pun
 export const previewImport = wrap(async (req, res) => {
   const parsed = await readUpload(req);
-  const { period, changes, untouched, rate } = await planChanges({ query }, parsed);
-  res.json({ period: period.name, counts: summarize(changes), untouched, changes, rate: rate ? { ...rate, next: undefined } : null });
+  const { period, changes, untouched } = await planChanges({ query }, parsed);
+  res.json({ period: period.name, counts: summarize(changes), untouched, changes: slim(changes) });
 });
 
 // POST /admin/report/apply  (multipart: file)
 export const applyImport = wrap(async (req, res) => {
   const parsed = await readUpload(req);
-  const { applied, rateApplied, period, changes } = await applyChanges(parsed, req.ownerId);
+  const { statusApplied, rateApplied, period, changes } = await applyChanges(parsed, req.ownerId);
   const parts = [];
-  if (rateApplied) parts.push('tarif iuran diperbarui');
-  if (applied) parts.push(`${applied} status diubah`);
-  res.json({ message: parts.length ? `Berhasil: ${parts.join(' dan ')}.` : 'Tidak ada perubahan yang diterapkan.', applied, rateApplied, period: period.name, counts: summarize(changes) });
+  if (rateApplied) parts.push(`tarif ${rateApplied} unit diperbarui`);
+  if (statusApplied) parts.push(`status ${statusApplied} unit diubah`);
+  res.json({ message: parts.length ? `Berhasil: ${parts.join(' dan ')}.` : 'Tidak ada perubahan yang diterapkan.', statusApplied, rateApplied, period: period.name, counts: summarize(changes) });
 });
 
 // GET /admin/history?limit=&offset=&q=

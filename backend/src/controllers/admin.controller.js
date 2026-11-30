@@ -35,7 +35,7 @@ export async function getDashboardSummary(req, res) {
         WHERE COALESCE((
           SELECT SUM(p.amount) FROM payments p
           WHERE p.business_unit_id = bu.id AND p.period_id = mp.id AND p.status = 'verified'
-        ), 0) >= iuran_due(mp.id, bu.standard_amount_due)
+        ), 0) >= iuran_due(mp.id, bu.id)
       ) AS units_lunas
     FROM membership_periods mp
     CROSS JOIN business_units bu

@@ -87,7 +87,7 @@ export const createIntentHandler = wrap(async (req, res) => {
 
   const { rows } = await query(
     `SELECT bu.id, bu.business_name,
-            iuran_due(mp.id, bu.standard_amount_due) AS due,
+            iuran_due(mp.id, bu.id) AS due,
             COALESCE((SELECT SUM(p.amount) FROM payments p
                       WHERE p.business_unit_id = bu.id AND p.period_id = mp.id AND p.status = 'verified'), 0) AS paid
      FROM business_units bu
