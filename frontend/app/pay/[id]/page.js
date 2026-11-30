@@ -104,7 +104,7 @@ export default function PayPage() {
   return (
     <div>
       <PublicNav />
-      <div className="page">
+      <div className="page pgx">
         <Link href="/dashboard" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
           ← Kembali ke Dashboard
         </Link>
@@ -193,7 +193,7 @@ export default function PayPage() {
             </section>
 
             <section className="card pay-step" aria-labelledby="pay-s2">
-              <h2 id="pay-s2" className="pay-step-title"><span className="pay-step-no">2</span>Upload bukti transfer</h2>
+              <h2 id="pay-s2" className="pay-step-title"><span className="pay-step-no">2</span>Unggah bukti transfer</h2>
               <form onSubmit={handleSubmit}>
                 <div className="field" style={{ marginBottom: 14 }}>
                   <label className="label" htmlFor="proof">Foto / screenshot bukti (JPG, PNG, WEBP, atau PDF, maks. 5 MB)</label>

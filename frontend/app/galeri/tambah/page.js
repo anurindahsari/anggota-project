@@ -61,7 +61,7 @@ export default function TambahGaleriPage() {
           ← Kembali ke Dashboard Admin
         </Link>
       </div>
-      <div className="page">
+      <div className="page pgx">
         <h1 className="page-title">Tambah postingan Galeri</h1>
         <p className="page-subtitle">Khusus admin. Kalau bukan admin, penyimpanan akan ditolak.</p>
 

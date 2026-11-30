@@ -19,13 +19,13 @@ export default function GaleriDetailPage() {
   if (error) return (
     <div>
       <PublicNav />
-      <div className="page"><div className="alert alert-danger">{error}</div></div>
+      <div className="page pgx"><div className="alert alert-danger">{error}</div></div>
     </div>
   );
   if (!post) return (
     <div>
       <PublicNav />
-      <div className="page text-muted">Memuat...</div>
+      <div className="page pgx text-muted">Memuat...</div>
     </div>
   );
 
@@ -34,7 +34,7 @@ export default function GaleriDetailPage() {
   return (
     <div>
       <PublicNav />
-      <div className="page">
+      <div className="page pgx">
         <Link href="/galeri" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
           ← Kembali ke Galeri
         </Link>

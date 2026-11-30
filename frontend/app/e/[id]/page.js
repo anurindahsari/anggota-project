@@ -17,11 +17,11 @@ export default function PublicEventPage() {
       .catch((err) => setError(err.message));
   }, [id]);
 
-  if (error) return <div className="page"><div className="alert alert-danger">{error}</div></div>;
-  if (!event) return <div className="page text-muted">Memuat...</div>;
+  if (error) return <div className="page pgx"><div className="alert alert-danger">{error}</div></div>;
+  if (!event) return <div className="page pgx text-muted">Memuat...</div>;
 
   return (
-    <div className="page">
+    <div className="page pgx">
       <Header />
       <h1 className="page-title">{event.title}</h1>
       <p className="page-subtitle">

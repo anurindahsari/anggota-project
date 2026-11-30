@@ -53,7 +53,7 @@ export default function UnitDetailPage() {
   return (
     <div>
       <PublicNav />
-      <div className="page">
+      <div className="page pgx">
         <Link href="/dashboard" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
           ← Kembali ke Dashboard
         </Link>

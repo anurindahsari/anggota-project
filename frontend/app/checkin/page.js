@@ -28,7 +28,7 @@ export default function CheckinPage() {
   if (!ready) return null;
 
   return (
-    <div className="page text-center" style={{ paddingTop: 48 }}>
+    <div className="page pgx text-center" style={{ paddingTop: 48 }}>
       <div style={{ display: 'inline-block' }}><Header /></div>
       <h1 className="page-title">Check-in peserta</h1>
       <p className="page-subtitle">Scan atau ketik kode QR kehadiran anggota.</p>

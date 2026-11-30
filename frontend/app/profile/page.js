@@ -77,14 +77,14 @@ export default function ProfilePage() {
   if (!owner) return (
     <div>
       <PublicNav />
-      <div className="page text-muted">Memuat...</div>
+      <div className="page pgx text-muted">Memuat...</div>
     </div>
   );
 
   return (
     <div>
       <PublicNav />
-      <div className="page">
+      <div className="page pgx">
         <h1 className="page-title">Edit profil</h1>
         <p className="page-subtitle">Kelola data pribadi kamu.</p>
 

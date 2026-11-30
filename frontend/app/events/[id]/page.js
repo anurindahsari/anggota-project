@@ -65,7 +65,7 @@ export default function EventDetailPage() {
           ← Kembali ke Daftar Acara
         </Link>
       </div>
-      <div className="page">
+      <div className="page pgx">
       <h1 className="page-title">{event?.title || 'Konfirmasi kehadiran'}</h1>
       <p className="page-subtitle">
         {event ? `${new Date(event.event_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${event.location ? ` · ${event.location}` : ''}. ` : ''}
