@@ -80,7 +80,7 @@ export default function FaqPage() {
         </div>
 
         <div className="pd-help hx-reveal">
-          <div><b>Masih bingung?</b><span>Tinggalkan pesan, kami jawab lewat web dan kabari lewat WhatsApp.</span></div>
+          <div><b>Masih bingung?</b><span>Tinggalkan pesan, sekretariat akan segera menjawab.</span></div>
           <Link href="/kontak#pesan" className="btn btn-primary">Tinggalkan pesan</Link>
         </div>
       </div>

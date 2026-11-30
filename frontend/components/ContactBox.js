@@ -63,8 +63,8 @@ export default function ContactBox({ id = 'pesan', defaultCategory = 'pertanyaan
         <div className="cb-next">
           <h3>Selanjutnya</h3>
           <ol>
-            <li>Sekretariat membaca pesan Anda dan menjawabnya di web. Kami berusaha menjawab dalam 1 hari kerja.</li>
-            <li>Begitu ada jawaban, kami kabari lewat WhatsApp ke nomor yang Anda isi.</li>
+            <li>Sekretariat segera membaca dan menjawab pesan Anda.</li>
+            <li>Kami kabari lewat WhatsApp saat sudah dijawab.</li>
             <li>Jawabannya Anda baca di halaman pesan. Simpan tautannya.</li>
           </ol>
         </div>
@@ -82,7 +82,7 @@ export default function ContactBox({ id = 'pesan', defaultCategory = 'pertanyaan
   return (
     <section id={id} className="cb" aria-labelledby={`${id}-h`}>
       <h2 id={`${id}-h`}>Tinggalkan pesan</h2>
-      <p className="cb-lead">Ada yang membingungkan, mau bertanya, atau punya masukan? Tulis di sini. Kami berusaha menjawab dalam 1 hari kerja (Senin sampai Jumat, 08.00 sampai 16.00 WIB), jawabannya Anda baca di web.</p>
+      <p className="cb-lead">Khusus anggota Hiswana. Tulis pertanyaan, kendala, atau masukan Anda, sekretariat akan segera menjawab.</p>
       <form onSubmit={submit} noValidate>
         <div className="cb-grid">
           <div className="field">
@@ -94,14 +94,14 @@ export default function ContactBox({ id = 'pesan', defaultCategory = 'pertanyaan
             <label className="label" htmlFor={`${id}-phone`}>Nomor WhatsApp</label>
             <input id={`${id}-phone`} className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="0812 3456 7890" value={f.phone} onChange={up('phone')} required {...aria('phone', `${id}-phone-why`)} />
             {err('phone')}
-            <div className="cb-why" id={`${id}-phone-why`}>Nomor ini hanya dipakai untuk komunikasi dengan sekretariat atau PIC Hiswana Migas DPC Surabaya.</div>
+            <div className="cb-why" id={`${id}-phone-why`}>Hanya untuk komunikasi dengan sekretariat atau PIC Hiswana.</div>
           </div>
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-businessName`}>Nama badan usaha</label>
           <input id={`${id}-businessName`} className="input" autoComplete="organization" value={f.businessName} onChange={up('businessName')} required {...aria('businessName', `${id}-biz-why`)} />
           {err('businessName')}
-          <div className="cb-why" id={`${id}-biz-why`}>Kami cocokkan dengan data anggota supaya jawabannya tepat.</div>
+          <div className="cb-why" id={`${id}-biz-why`}>Dicocokkan dengan data anggota Hiswana.</div>
         </div>
         <div className="field">
           <label className="label" htmlFor={`${id}-category`}>Jenis pesan</label>

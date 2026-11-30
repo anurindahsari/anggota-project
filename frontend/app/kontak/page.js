@@ -41,7 +41,7 @@ export default function KontakPage() {
             <span>Hubungi</span>
             <span className="hx-h1-grad">kami.</span>
           </h1>
-          <p className="hx-lead" style={{ marginBottom: 0 }}>Tinggalkan pesan di bawah, kami jawab lewat web dan kabari Anda lewat WhatsApp. Untuk hal mendesak, sekretariat melayani pada jam kerja.</p>
+          <p className="hx-lead" style={{ marginBottom: 0 }}>Anggota Hiswana bisa meninggalkan pesan di bawah. Kami jawab lewat web dan kabari lewat WhatsApp.</p>
         </div>
       </section>
 
