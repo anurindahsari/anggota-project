@@ -78,7 +78,7 @@ export default function LoginPage() {
             {error && <div className="alert alert-danger" role="alert">{error}</div>}
             <button disabled={loading} className="btn btn-primary btn-lg btn-full" type="submit">{loading ? 'Memproses...' : 'Masuk'}</button>
 
-            <p className="lg-help">Belum punya akun atau lupa password? <Link href="/kontak">Hubungi sekretariat</Link>. Lihat juga <Link href="/faq">FAQ</Link>.</p>
+            <p className="lg-help">Belum punya akun atau lupa password? <Link href="/kontak#pesan">Tinggalkan pesan untuk sekretariat</Link>. Lihat juga <Link href="/faq">FAQ</Link>.</p>
           </form>
         </section>
       </main>

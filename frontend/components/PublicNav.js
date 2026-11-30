@@ -60,7 +60,7 @@ export default function PublicNav() {
         {isAdmin && (
           <Link href="/admin">
             <button className="btn btn-secondary btn-sm">
-              Admin{badge.pendingPayments > 0 && <span className="nav-count" aria-label={`${badge.pendingPayments} pembayaran menunggu verifikasi`}>{badge.pendingPayments}</span>}
+              Admin{(badge.pendingPayments + badge.newTickets) > 0 && <span className="nav-count" aria-label={`${badge.pendingPayments} pembayaran dan ${badge.newTickets} pesan baru menunggu`}>{badge.pendingPayments + badge.newTickets}</span>}
             </button>
           </Link>
         )}

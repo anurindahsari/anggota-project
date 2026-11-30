@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import PublicNav from '../../components/PublicNav';
+import ContactBox from '../../components/ContactBox';
 
 const ADDRESS = ['Jl. Perak Timur No.168, Perak Timur', 'Kec. Pabean Cantian, Surabaya', 'Jawa Timur 60165'];
 const PHONE = '(031) 3521658';
@@ -40,11 +41,13 @@ export default function KontakPage() {
             <span>Hubungi</span>
             <span className="hx-h1-grad">kami.</span>
           </h1>
-          <p className="hx-lead" style={{ marginBottom: 0 }}>Sekretariat Hiswana Migas DPC Surabaya melayani anggota pada jam kerja.</p>
+          <p className="hx-lead" style={{ marginBottom: 0 }}>Tinggalkan pesan di bawah, kami jawab lewat web dan kabari Anda lewat WhatsApp. Untuk hal mendesak, sekretariat melayani pada jam kerja.</p>
         </div>
       </section>
 
       <div className="kt-wrap">
+        <ContactBox />
+        <h2 className="kt-sub">Atau datang dan hubungi langsung</h2>
         <div className="kt-grid">
           <article className="kt-card kt-addr">
             <div className="kt-ico"><Ico name="pin" /></div>

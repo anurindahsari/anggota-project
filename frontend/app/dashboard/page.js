@@ -131,6 +131,7 @@ export default function DashboardPage() {
         <nav className="mb-quick" aria-label="Pintasan">
           <Link href="/events" className="mb-quick-item"><span aria-hidden="true">📅</span> Acara terdekat{upcomingCount > 0 ? ` (${upcomingCount})` : ''}</Link>
           <Link href="/faq" className="mb-quick-item"><span aria-hidden="true">❓</span> FAQ</Link>
+          <Link href="/kontak#pesan" className="mb-quick-item"><span aria-hidden="true">💬</span> Tanya atau beri masukan</Link>
         </nav>
 
         {needPay.length > 0 && (

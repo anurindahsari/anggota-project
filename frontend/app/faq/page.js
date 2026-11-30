@@ -74,14 +74,14 @@ export default function FaqPage() {
           {list.length === 0 && (
             <div className="pd-empty">
               <b>Tidak ada yang cocok.</b>
-              <span>Coba kata lain, atau tanyakan langsung ke sekretariat.</span>
+              <span>Coba kata lain, atau <Link href="/kontak#pesan">tinggalkan pesan</Link> untuk sekretariat.</span>
             </div>
           )}
         </div>
 
         <div className="pd-help hx-reveal">
-          <div><b>Masih bingung?</b><span>Sekretariat siap membantu pada jam kerja.</span></div>
-          <Link href="/kontak" className="btn btn-primary">Hubungi sekretariat</Link>
+          <div><b>Masih bingung?</b><span>Tinggalkan pesan, kami jawab lewat web dan kabari lewat WhatsApp.</span></div>
+          <Link href="/kontak#pesan" className="btn btn-primary">Tinggalkan pesan</Link>
         </div>
       </div>
     </div>

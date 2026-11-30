@@ -32,12 +32,13 @@ router.get('/badge', requireAuth, safe(async (req, res) => {
     `SELECT COUNT(*)::int AS unread FROM notifications WHERE owner_id = $1 AND read_at IS NULL`,
     [req.ownerId]
   );
-  let pendingPayments = 0;
+  let pendingPayments = 0, newTickets = 0;
   if (req.ownerRole === 'admin' || req.ownerRole === 'treasurer') {
     const p = await query(`SELECT COUNT(*)::int AS n FROM payments WHERE status = 'pending'`);
     pendingPayments = p.rows[0].n;
+    newTickets = (await query(`SELECT COUNT(*)::int AS n FROM tickets WHERE status = 'baru'`)).rows[0].n;
   }
-  res.json({ unread: rows[0].unread, pendingPayments });
+  res.json({ unread: rows[0].unread, pendingPayments, newTickets });
 }));
 
 // POST /notifications/read-all

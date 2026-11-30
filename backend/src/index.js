@@ -9,6 +9,7 @@ import eventsRoutes from './routes/events.routes.js';
 import blastRoutes from './routes/blast.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import uploadsRoutes from './routes/uploads.routes.js';
+import ticketsRoutes from './routes/tickets.routes.js';
 import galleryRoutes from './routes/gallery.routes.js';
 import notificationsRoutes from './routes/notifications.routes.js';
 import { runMigrations } from './db/migrate.js';
@@ -22,6 +23,7 @@ process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', 
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
 
 const app = express();
+app.set('trust proxy', 1);   // di belakang proxy Railway: req.ip = alamat pengunjung sebenarnya
 app.use(cors({ exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json());
 
@@ -34,6 +36,7 @@ app.use('/admin', adminRoutes);
 app.use('/uploads-api', uploadsRoutes);
 app.use('/gallery', galleryRoutes);
 app.use('/notifications', notificationsRoutes);
+app.use('/tickets', ticketsRoutes);
 // Folder notulensi tidak boleh dibuka langsung; hanya lewat /events/:id/notulensi/file.
 app.use('/uploads/notulensi', (req, res) => res.status(404).json({ error: 'Tidak ditemukan.' }));
 app.use('/uploads', express.static(process.env.UPLOAD_DIR || './uploads'));

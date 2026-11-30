@@ -62,6 +62,31 @@ const STEPS = [
 
   `ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT`,
 
+  // --- Pesan dari anggota/tamu (pertanyaan, masukan, kendala) ---
+  `CREATE TABLE IF NOT EXISTS tickets (
+     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     code VARCHAR(12) NOT NULL UNIQUE,
+     token VARCHAR(40) NOT NULL UNIQUE,
+     name VARCHAR(150) NOT NULL,
+     phone VARCHAR(20) NOT NULL,
+     business_name VARCHAR(200),
+     category VARCHAR(20) NOT NULL DEFAULT 'pertanyaan',
+     status VARCHAR(12) NOT NULL DEFAULT 'baru',
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status, updated_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_tickets_phone ON tickets(phone, created_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS ticket_messages (
+     id BIGSERIAL PRIMARY KEY,
+     ticket_id UUID NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+     author VARCHAR(8) NOT NULL,
+     author_id UUID REFERENCES owners(id),
+     body TEXT NOT NULL,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket ON ticket_messages(ticket_id, created_at)`,
+
   // --- Catatan pengingat iuran yang sudah dikirim (supaya orang yang sama tidak diingatkan terlalu sering) ---
   `CREATE TABLE IF NOT EXISTS payment_reminders (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

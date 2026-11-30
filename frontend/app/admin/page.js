@@ -62,6 +62,7 @@ export default function AdminDashboardPage() {
   if (error) return <div className="page-wide pgx"><div className="alert alert-danger">{error}</div></div>;
 
   const pending = badge.pendingPayments || 0;
+  const newMsg = badge.newTickets || 0;
   const incomplete = flagged ? flagged.owners.length + flagged.businessUnits.length : 0;
 
   return (
@@ -84,6 +85,13 @@ export default function AdminDashboardPage() {
               <span className="ad-todo-num" aria-hidden="true">✓</span>
               <span className="ad-todo-text"><b>Tidak ada bukti transfer yang menunggu</b><span>Semua pembayaran yang masuk sudah dicek.</span></span>
             </div>
+          )}
+          {newMsg > 0 && (
+            <Link href="/admin/pesan" className="ad-todo-card ad-info">
+              <span className="ad-todo-num">{newMsg}</span>
+              <span className="ad-todo-text"><b>pesan baru dari anggota</b><span>Pertanyaan, masukan, atau kendala yang menunggu dijawab.</span></span>
+              <span className="ad-todo-btn">Buka pesan</span>
+            </Link>
           )}
           {incomplete > 0 && (
             <button type="button" className="ad-todo-card ad-info" onClick={() => setShowFlagged((v) => !v)} aria-expanded={showFlagged}>
@@ -148,6 +156,7 @@ export default function AdminDashboardPage() {
 
         <h3 className="ad-h3">Informasi untuk anggota</h3>
         <div className="ad-tiles">
+          <Tile href="/admin/pesan" icon="wa" title="Pesan masuk" desc="Jawab pertanyaan, masukan, dan kendala dari anggota. Pengirim diberi tahu lewat WhatsApp." />
           <Tile href="/galeri/tambah" icon="foto" title="Tambah foto kegiatan" desc="Unggah foto dan cerita singkat dokumentasi kegiatan ke Galeri." />
           <Tile href="/admin/blast" icon="wa" title="Kirim pesan WhatsApp ke anggota" desc="Kirim pengumuman ke semua anggota atau hanya yang kamu pilih." />
         </div>

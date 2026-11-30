@@ -14,6 +14,7 @@ import {
 } from '../controllers/admin.controller.js';
 import { listAttendees, exportAttendees, manualCheckin, undoCheckin, unitStatus, recordManualPayment, listManualPayments, cancelManualPayment } from '../controllers/manual.controller.js';
 import { listVariants, mergeVariants, downloadBackup, storageCheck } from '../controllers/tidy.controller.js';
+import { listTicketsAdmin, getTicketAdmin, replyTicketAdmin, setTicketStatus } from '../controllers/tickets.controller.js';
 import { getPaymentStats, listPaymentUnits, exportPaymentUnits, remindUnpaid } from '../controllers/paystats.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
@@ -37,6 +38,10 @@ router.get('/normalize', requireAuth, requireAdmin, listVariants);
 router.post('/normalize', requireAuth, requireAdmin, mergeVariants);
 router.get('/backup.xlsx', requireAuth, requireAdmin, downloadBackup);
 router.get('/storage-check', requireAuth, requireAdmin, storageCheck);
+router.get('/tickets', requireAuth, requireAdmin, listTicketsAdmin);
+router.get('/tickets/:id', requireAuth, requireAdmin, getTicketAdmin);
+router.post('/tickets/:id/reply', requireAuth, requireAdmin, replyTicketAdmin);
+router.patch('/tickets/:id', requireAuth, requireAdmin, setTicketStatus);
 router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
 router.get('/business-units/breakdown', requireAuth, requireAdmin, getBusinessUnitBreakdown);
 router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);
