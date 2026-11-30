@@ -2,45 +2,73 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, getRole } from '../../lib/api';
 import PublicNav from '../../components/PublicNav';
+
+function fmt(d) {
+  try { return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; }
+}
 
 export default function GaleriPage() {
   const [posts, setPosts] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
-    apiFetch('/gallery').then((data) => setPosts(data.posts));
+    const admin = getRole() === 'admin';
+    setIsAdmin(admin);
+    const load = admin
+      ? apiFetch('/gallery/admin/all').catch(() => apiFetch('/gallery'))
+      : apiFetch('/gallery');
+    load.then((data) => setPosts(data.posts)).catch(() => setPosts([]));
   }, []);
 
+  async function toggle(p) {
+    setBusyId(p.id);
+    try {
+      await apiFetch(`/gallery/${p.id}/visibility`, { method: 'PATCH', body: JSON.stringify({ isPublic: !p.is_public }) });
+      setPosts((list) => list.map((x) => (x.id === p.id ? { ...x, is_public: !p.is_public } : x)));
+    } catch (e) {
+      alert(e.message || 'Gagal mengubah.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
-    <div>
+    <div className="hx">
       <PublicNav />
       <div className="page-wide" style={{ paddingTop: 24 }}>
-        <h1 className="page-title">Galeri</h1>
-        <p className="page-subtitle">Dokumentasi kegiatan Hiswana Migas DPC Surabaya.</p>
+        <div className="hx-gallery-head">
+          <div>
+            <h1 className="page-title">Galeri</h1>
+            <p className="page-subtitle">Dokumentasi kegiatan Hiswana Migas DPC Surabaya.</p>
+          </div>
+          {isAdmin && <Link href="/galeri/tambah"><button className="btn btn-primary btn-sm">Tambah</button></Link>}
+        </div>
 
         {!posts && <div className="text-muted">Memuat...</div>}
         {posts && posts.length === 0 && <div className="text-muted">Belum ada dokumentasi.</div>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 16 }}>
+        <div className="gl-grid">
           {posts && posts.map((p) => (
-            <Link href={`/galeri/${p.id}`} key={p.id}>
-              <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                {p.cover_image_url ? (
-                  <img src={p.cover_image_url} alt={p.title} style={{ width: '100%', height: 160, objectFit: 'cover', display: 'block' }} />
-                ) : (
-                  <div style={{ width: '100%', height: 160, background: 'var(--surface-1)' }} />
-                )}
-                <div style={{ padding: 14 }}>
-                  <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>{p.title}</div>
-                  {p.event_date && (
-                    <div className="text-secondary" style={{ fontSize: 12.5 }}>
-                      {new Date(p.event_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                    </div>
-                  )}
+            <div className="gl-card" key={p.id}>
+              <Link href={`/galeri/${p.id}`} className="gl-link">
+                {p.cover_image_url ? <img src={p.cover_image_url} alt={p.title} loading="lazy" /> : <div className="gl-empty" />}
+                <div className="gl-body">
+                  <div className="gl-title">{p.title}</div>
+                  {p.event_date && <div className="gl-date">{fmt(p.event_date)}</div>}
                 </div>
-              </div>
-            </Link>
+              </Link>
+              {isAdmin && (
+                <div className="gl-admin">
+                  <span className={'badge ' + (p.is_public ? 'badge-success' : 'badge-pending')}>{p.is_public ? 'Publik' : 'Privat'}</span>
+                  <button className="btn btn-secondary btn-sm" disabled={busyId === p.id} onClick={() => toggle(p)}>
+                    {p.is_public ? 'Jadikan privat' : 'Jadikan publik'}
+                  </button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       </div>

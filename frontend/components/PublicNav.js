@@ -16,14 +16,22 @@ export default function PublicNav() {
   const pathname = usePathname();
   const [loggedIn, setLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setLoggedIn(!!getToken());
     setIsAdmin(getRole() === 'admin');
   }, [pathname]);
 
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+
   return (
-    <div className="public-nav-shell">
+    <div className={`public-nav-shell ${scrolled ? 'is-scrolled' : ''}`}>
     <div className="public-nav">
       <Link href="/" className="public-nav-brand">
         <img src="/logo.png" alt="Hiswana Migas" className="header-mark" />
@@ -44,9 +52,6 @@ export default function PublicNav() {
               {link.label}
             </Link>
           ))}
-          <a href="https://padelday.hiswanamigassby.com/" className="public-nav-link">
-            Padel Day
-          </a>
         </nav>
 
         {isAdmin && (

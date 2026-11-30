@@ -14,6 +14,7 @@ export default function TambahGaleriPage() {
   const [caption, setCaption] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [files, setFiles] = useState([]);
+  const [isPublic, setIsPublic] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,7 +40,7 @@ export default function TambahGaleriPage() {
 
       await apiFetch('/gallery', {
         method: 'POST',
-        body: JSON.stringify({ title, caption, eventDate: eventDate || null, imageUrls }),
+        body: JSON.stringify({ title, caption, eventDate: eventDate || null, imageUrls, isPublic }),
       });
 
       router.push('/galeri');
@@ -81,6 +82,10 @@ export default function TambahGaleriPage() {
             <label className="label" htmlFor="files">Foto (bisa pilih beberapa sekaligus)</label>
             <input id="files" className="input" type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files))} />
           </div>
+          <label className="field" style={{ marginBottom: 14, display: 'flex', gap: 10, alignItems: 'center', minHeight: 44 }}>
+            <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} style={{ width: 20, height: 20 }} />
+            <span>Tampilkan ke publik (jika tidak dicentang, postingan privat dan tidak tampil di situs)</span>
+          </label>
           {error && <div className="alert alert-danger">{error}</div>}
           <button disabled={uploading} className="btn btn-primary btn-full" type="submit">
             {uploading ? 'Mengunggah...' : 'Simpan postingan'}

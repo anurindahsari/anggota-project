@@ -5,8 +5,18 @@ import Link from 'next/link';
 import PublicNav from '../components/PublicNav';
 import { apiFetch, getToken } from '../lib/api';
 
+// Jumlah badan usaha anggota (per 30 Nov 2026, dari database). Perbarui angka ini jika berubah.
+const MEMBER_UNITS = 833;
+
 const CITIES = ['Surabaya', 'Sidoarjo', 'Gresik', 'Mojokerto', 'Lamongan', 'Bojonegoro', 'Tuban', 'Jombang'];
 const CATEGORIES = ['SPBU', 'Agen LPG', 'SP(P)BE', 'Transportir', 'Retester', 'Pelumas'];
+
+function Icon({ name }) {
+  const c = { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  if (name === 'acara') return (<svg {...c}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /><path d="M9 15l2 2 4-4" /></svg>);
+  if (name === 'galeri') return (<svg {...c}><rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.7" /><path d="M21 16l-5-5-8 8" /></svg>);
+  return (<svg {...c}><circle cx="9" cy="8.5" r="3.2" /><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" /><circle cx="17.5" cy="9.5" r="2.5" /><path d="M16.5 14.6c2.6.2 4.5 2 4.5 4.9" /></svg>);
+}
 
 function useReveal() {
   useEffect(() => {
@@ -14,129 +24,98 @@ function useReveal() {
     if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
-    }, { threshold: 0.15 });
+    }, { threshold: 0.12 });
     els.forEach((e) => io.observe(e));
     return () => io.disconnect();
-  }, []);
+  });
 }
 
-function FeatureIcon({ name }) {
-  const c = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-  if (name === 'iuran') return (<svg {...c}><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18" /><path d="M7 15h3" /></svg>);
-  if (name === 'bayar') return (<svg {...c}><path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" /></svg>);
-  return (<svg {...c}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M8 3v4M16 3v4M3.5 10h17" /><path d="M9 15l2 2 4-4" /></svg>);
-}
-
-function spot(e) {
-  const r = e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx', e.clientX - r.left + 'px');
-  e.currentTarget.style.setProperty('--my', e.clientY - r.top + 'px');
-}
-
-const FAQ = [
-  ['Siapa yang bisa masuk?', 'Anggota dengan nomor WhatsApp yang sudah terdaftar di sekretariat DPC. Nomor yang belum terdaftar tidak bisa membuka data.'],
-  ['Kapan status berubah jadi Lunas?', 'Setelah pengurus memeriksa bukti transfer yang kamu kirim. Selama diperiksa, statusnya Menunggu verifikasi.'],
-  ['Nomor saya belum bisa dipakai masuk.', 'Hubungi sekretariat lewat halaman Kontak supaya nomor WhatsApp kamu didaftarkan atau diperbarui.'],
-  ['Satu akun untuk beberapa PT?', 'Bisa. Semua badan usaha yang terhubung ke nomor kamu tampil di satu dashboard.'],
-];
-
-function ScrollBar() {
+function CountUp({ to }) {
   const ref = useRef(null);
+  const [n, setN] = useState(0);
   useEffect(() => {
-    const on = () => {
-      const h = document.documentElement;
-      const p = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight);
-      if (ref.current) ref.current.style.transform = `scaleX(${p})`;
-    };
-    window.addEventListener('scroll', on, { passive: true });
-    return () => window.removeEventListener('scroll', on);
-  }, []);
-  return <div className="hx-progress" ref={ref} aria-hidden="true" />;
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setN(to); return; }
+    const io = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) return;
+      io.disconnect();
+      const t0 = performance.now();
+      const tick = (t) => {
+        const p = Math.min(1, (t - t0) / 1000);
+        setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [to]);
+  return <span ref={ref}>{n}</span>;
+}
+
+function fmtDate(d) {
+  try { return new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return ''; }
 }
 
 export default function HomePage() {
   const [posts, setPosts] = useState([]);
+  const [events, setEvents] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
   useReveal();
 
   useEffect(() => {
-    setLoggedIn(!!getToken());
+    const logged = !!getToken();
+    setLoggedIn(logged);
     apiFetch('/gallery')
-      .then((data) => setPosts((data.posts || []).filter((p) => p.cover_image_url).slice(0, 4)))
+      .then((data) => setPosts((data.posts || []).filter((p) => p.cover_image_url).slice(0, 5)))
       .catch(() => {});
+    if (logged) {
+      apiFetch('/events/upcoming').then((d) => setEvents((d.events || []).slice(0, 3))).catch(() => setEvents([]));
+    }
   }, []);
 
   return (
     <div className="hx">
-      <ScrollBar />
       <PublicNav />
 
       <section className="hx-hero">
         <div className="hx-mesh" aria-hidden="true"><i /><i /><i /></div>
         <div className="hx-hero-inner">
           <div className="hx-hero-copy">
-            <span className="home-eyebrow">Hiswana Migas DPC Surabaya</span>
+            <span className="home-eyebrow">Himpunan Wiraswasta Nasional Minyak dan Gas Bumi</span>
             <h1 className="hx-h1">
-              <span>Cek dan bayar</span>
-              <span className="hx-h1-grad">iuran anggota.</span>
+              <span>Hiswana Migas</span>
+              <span className="hx-h1-grad">DPC Surabaya.</span>
             </h1>
-            <p className="hx-lead">Masuk dengan nomor WhatsApp terdaftar. Lihat tagihan, kirim bukti transfer, dan ikut acara.</p>
+            <p className="hx-lead">Organisasi pengusaha SPBU, agen LPG, SP(P)BE, transportir, retester, dan pelumas di wilayah DPC Surabaya.</p>
             <div className="home-cta">
-              <Link href={loggedIn ? '/dashboard' : '/login'}>
-                <button className="btn btn-primary btn-lg">{loggedIn ? 'Buka Dashboard' : 'Masuk'}</button>
-              </Link>
-              <Link href="/panduan"><button className="btn btn-secondary btn-lg">Panduan</button></Link>
+              <Link href="/galeri"><button className="btn btn-primary btn-lg">Lihat kegiatan</button></Link>
+              <Link href={loggedIn ? '/dashboard' : '/login'}><button className="btn btn-secondary btn-lg">{loggedIn ? 'Dashboard' : 'Masuk anggota'}</button></Link>
             </div>
-            <p className="hx-cities-line">{CITIES.join(' · ')}</p>
           </div>
-          <div className="hx-art" aria-hidden="true">
-            <div className="hx-art-card c1"><FeatureIcon name="iuran" /><b>Iuran</b></div>
-            <div className="hx-art-card c2"><FeatureIcon name="bayar" /><b>Bayar</b></div>
-            <div className="hx-art-card c3"><FeatureIcon name="acara" /><b>Acara</b></div>
-            <div className="hx-art-ring r1" /><div className="hx-art-ring r2" />
+          <div className="hx-quick">
+            <Link href={loggedIn ? '/events' : '/login'} className="hx-quick-card q1"><Icon name="acara" /><b>Acara</b><span>Agenda dan tiket</span></Link>
+            <Link href="/galeri" className="hx-quick-card q2"><Icon name="galeri" /><b>Galeri</b><span>Dokumentasi kegiatan</span></Link>
+            <Link href="/kontak" className="hx-quick-card q3"><Icon name="anggota" /><b>Sekretariat</b><span>Kontak dan alamat</span></Link>
           </div>
         </div>
+      </section>
+
+      <section className="hx-stats hx-reveal" aria-label="Angka singkat">
+        <div><b><CountUp to={MEMBER_UNITS} /></b><span>badan usaha anggota</span></div>
+        <div><b><CountUp to={CITIES.length} /></b><span>kota dan kabupaten</span></div>
+        <div><b><CountUp to={CATEGORIES.length} /></b><span>kategori usaha</span></div>
       </section>
 
       <section className="hx-section">
-        <h2 className="hx-h2 hx-reveal">Tiga hal, <span className="hx-muted">satu tempat.</span></h2>
-        <div className="hx-bento">
-          <article onMouseMove={spot} className="hx-tile hx-tile-lg hx-reveal">
-            <div className="home-feature-icon"><FeatureIcon name="iuran" /></div>
-            <h3>Cek status iuran</h3>
-            <p>Lihat badan usaha mana yang sudah lunas dan mana yang masih kurang, lengkap dengan nominalnya.</p>
-          </article>
-          <article onMouseMove={spot} className="hx-tile hx-reveal" style={{ transitionDelay: '80ms' }}>
-            <div className="home-feature-icon"><FeatureIcon name="bayar" /></div>
-            <h3>Bayar dan kirim bukti</h3>
-            <p>Transfer, unggah bukti, pantau sampai diverifikasi.</p>
-          </article>
-          <article onMouseMove={spot} className="hx-tile hx-reveal" style={{ transitionDelay: '160ms' }}>
-            <div className="home-feature-icon"><FeatureIcon name="acara" /></div>
-            <h3>Ikut acara</h3>
-            <p>Dapat tiket QR begitu iuran lunas.</p>
-          </article>
-          <article onMouseMove={spot} className="hx-tile hx-tile-wide hx-reveal" style={{ transitionDelay: '240ms' }}>
-            <h3>Dicek pengurus, bukan sistem otomatis</h3>
-            <p>Setiap bukti transfer diperiksa admin sebelum status berubah jadi Lunas. Hanya nomor WhatsApp terdaftar yang bisa membuka data.</p>
-            <ul className="home-chips">{CATEGORIES.map((c) => (<li key={c}>{c}</li>))}</ul>
-          </article>
-        </div>
-      </section>
-
-      <section className="hx-dark">
-        <div className="hx-section hx-dark-inner">
-          <h2 className="hx-h2 hx-reveal">Dari tagihan sampai tiket, <span className="hx-muted-d">empat langkah.</span></h2>
-          <ol className="hx-timeline">
-            {[['Masuk', 'Pakai nomor WhatsApp yang terdaftar di DPC.'], ['Cek', 'Lihat iuran tiap badan usaha dan nominal yang kurang.'], ['Bayar', 'Transfer ke rekening organisasi, lalu unggah buktinya.'], ['Lunas', 'Pengurus memverifikasi, tiket acara langsung aktif.']].map(([t, d], n) => (
-              <li key={t} className="hx-reveal" style={{ transitionDelay: n * 100 + 'ms' }}>
-                <span className="hx-tl-n">{n + 1}</span>
-                <h3>{t}</h3>
-                <p>{d}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <h2 className="hx-h2 hx-reveal">Anggota dari <span className="hx-muted">enam kategori usaha.</span></h2>
+        <ul className="hx-cats">
+          {CATEGORIES.map((c, n) => (
+            <li key={c} className="hx-reveal" style={{ transitionDelay: n * 50 + 'ms' }}>{c}</li>
+          ))}
+        </ul>
+        <p className="hx-cities-line hx-reveal">{CITIES.join(' · ')}</p>
       </section>
 
       {posts.length > 0 && (
@@ -147,7 +126,7 @@ export default function HomePage() {
           </div>
           <div className="hx-photos">
             {posts.map((p, n) => (
-              <Link href="/galeri" key={p.id || n} className={'hx-photo hx-reveal' + (n === 0 ? ' big' : '')} style={{ transitionDelay: n * 70 + 'ms' }}>
+              <Link href={`/galeri/${p.id}`} key={p.id || n} className={'hx-photo hx-reveal' + (n === 0 ? ' big' : '')} style={{ transitionDelay: n * 70 + 'ms' }}>
                 <img src={p.cover_image_url} alt={p.title} loading="lazy" />
                 <span>{p.title}</span>
               </Link>
@@ -157,31 +136,35 @@ export default function HomePage() {
       )}
 
       <section className="hx-section">
-        <h2 className="hx-h2 hx-reveal">Pertanyaan yang sering muncul</h2>
-        <div className="hx-faq">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="hx-reveal">
-              <summary>{q}</summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
+        <h2 className="hx-h2 hx-reveal">Acara</h2>
+        {loggedIn && events && events.length > 0 ? (
+          <div className="hx-events">
+            {events.map((e) => (
+              <Link href={`/events/${e.id}`} key={e.id} className="hx-event hx-reveal">
+                <b>{e.title}</b>
+                <span>{fmtDate(e.event_date)}{e.location ? ` · ${e.location}` : ''}</span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="hx-event-note hx-reveal">
+            <p>{loggedIn ? 'Belum ada acara terjadwal.' : 'Agenda, pendaftaran, dan tiket acara tersedia untuk anggota terdaftar.'}</p>
+            {!loggedIn && <Link href="/login"><button className="btn btn-primary">Masuk anggota</button></Link>}
+          </div>
+        )}
       </section>
 
-      {!loggedIn && (
-        <section className="home-band">
-          <div className="home-band-inner">
-            <div>
-              <h2>Sudah terdaftar sebagai anggota?</h2>
-              <p>Masuk memakai nomor WhatsApp yang terdaftar di DPC. Kalau belum bisa masuk, hubungi sekretariat.</p>
-            </div>
-            <div className="home-band-actions">
-              <Link href="/login"><button className="btn btn-white btn-lg">Masuk</button></Link>
-              <Link href="/kontak" className="home-band-link">Hubungi sekretariat</Link>
-            </div>
+      <section className="home-band">
+        <div className="home-band-inner">
+          <div>
+            <h2>Ada pertanyaan?</h2>
+            <p>Hubungi sekretariat Hiswana Migas DPC Surabaya.</p>
           </div>
-        </section>
-      )}
+          <div className="home-band-actions">
+            <Link href="/kontak"><button className="btn btn-white btn-lg">Hubungi sekretariat</button></Link>
+          </div>
+        </div>
+      </section>
 
       <footer className="home-footer">
         <div className="home-footer-inner">
@@ -190,7 +173,6 @@ export default function HomePage() {
             <Link href="/galeri">Galeri</Link>
             <Link href="/panduan">Panduan</Link>
             <Link href="/kontak">Kontak</Link>
-            <a href="https://padelday.hiswanamigassby.com/">Padel Day</a>
           </nav>
         </div>
       </footer>

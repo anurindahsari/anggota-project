@@ -15,8 +15,8 @@ const jakarta = localFont({
 });
 
 export const metadata = {
-  title: 'Hiswana Migas | Portal Anggota',
-  description: 'Portal anggota, iuran, dan event DPC Surabaya',
+  title: 'Hiswana Migas DPC Surabaya',
+  description: 'Iuran, acara, dan informasi anggota Hiswana Migas DPC Surabaya',
 };
 
 export default function RootLayout({ children }) {
