@@ -9,6 +9,7 @@ import {
   updateBusinessUnitAdmin,
   getBusinessUnitBreakdown,
 } from '../controllers/admin.controller.js';
+import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
 const router = Router();
 router.get('/summary', requireAuth, requireAdmin, getDashboardSummary);
@@ -18,5 +19,11 @@ router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);
 router.get('/owners', requireAuth, requireAdmin, listOwnersAdmin);
 router.patch('/owners/:id', requireAuth, requireAdmin, updateOwnerAdmin);
 router.patch('/business-units/:id', requireAuth, requireAdmin, updateBusinessUnitAdmin);
+
+router.get('/periods', requireAuth, requireAdmin, listPeriods);
+router.get('/report/xlsx', requireAuth, requireAdmin, downloadReport);
+router.post('/report/preview', requireAuth, requireAdmin, uploadReportFile, previewImport);
+router.post('/report/apply', requireAuth, requireAdmin, uploadReportFile, applyImport);
+router.get('/history', requireAuth, requireAdmin, listHistory);
 
 export default router;

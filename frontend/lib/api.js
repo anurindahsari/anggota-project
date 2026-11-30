@@ -102,3 +102,24 @@ export async function openNotulensi(eventId) {
     throw err;
   }
 }
+
+// Unduh laporan Excel. Diambil dengan header login lalu disimpan lewat browser.
+export async function downloadReport(periodId) {
+  const token = getToken();
+  const res = await fetch(`${API_URL}/admin/report/xlsx${periodId ? `?periodId=${periodId}` : ''}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Laporan belum bisa diunduh. Coba lagi sebentar lagi.');
+  }
+  const m = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = m ? m[1] : 'laporan-iuran.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

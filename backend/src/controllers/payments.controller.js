@@ -219,9 +219,9 @@ export const approveManualPaymentHandler = wrap(async (req, res) => {
   }
 
   await query(
-    `INSERT INTO audit_logs (actor_id, action, entity, entity_id, new_value)
-     VALUES ($1, 'payment_verified', 'payments', $2, '{"status":"verified"}')`,
-    [req.ownerId, id]
+    `INSERT INTO audit_logs (actor_id, action, entity, entity_id, new_value, unit_id)
+     VALUES ($1, 'payment_verified', 'payments', $2, '{"status":"verified"}', $3)`,
+    [req.ownerId, id, rows[0].business_unit_id]
   );
 
   await notifyUnitOwner(rows[0].business_unit_id, {
@@ -254,9 +254,9 @@ export const rejectManualPaymentHandler = wrap(async (req, res) => {
   }
 
   await query(
-    `INSERT INTO audit_logs (actor_id, action, entity, entity_id, new_value)
-     VALUES ($1, 'payment_rejected', 'payments', $2, $3)`,
-    [req.ownerId, id, JSON.stringify({ status: 'rejected', reason })]
+    `INSERT INTO audit_logs (actor_id, action, entity, entity_id, new_value, unit_id, note)
+     VALUES ($1, 'payment_rejected', 'payments', $2, $3, $4, $5)`,
+    [req.ownerId, id, JSON.stringify({ status: 'rejected', reason }), rows[0].business_unit_id, reason]
   );
 
   await notifyUnitOwner(rows[0].business_unit_id, {

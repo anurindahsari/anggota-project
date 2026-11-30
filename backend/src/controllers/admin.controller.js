@@ -1,5 +1,22 @@
 import { query } from '../config/db.js';
 
+// Catat ke riwayat hanya kolom yang benar-benar berubah. Gagal mencatat tidak boleh menggagalkan penyimpanan.
+async function logDiff(actorId, action, entity, entityId, unitId, before, patch) {
+  try {
+    if (!before) return;
+    const oldV = {}, newV = {};
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined || v === null || v === '') continue;
+      if (String(before[k] ?? '') !== String(v)) { oldV[k] = before[k] ?? null; newV[k] = v; }
+    }
+    if (Object.keys(newV).length === 0) return;
+    await query(
+      `INSERT INTO audit_logs (actor_id, action, entity, entity_id, unit_id, old_value, new_value) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [actorId, action, entity, entityId, unitId, JSON.stringify(oldV), JSON.stringify(newV)]
+    );
+  } catch (e) { console.error('[riwayat] gagal mencatat:', e.message); }
+}
+
 // GET /admin/summary
 // Angka ringkas buat ditaruh di kartu-kartu dashboard admin.
 export async function getDashboardSummary(req, res) {
@@ -129,6 +146,7 @@ export async function updateOwnerAdmin(req, res) {
   const { id } = req.params;
   const { fullName, phone, status } = req.body;
 
+  const before = (await query('SELECT full_name, phone, status FROM owners WHERE id = $1', [id])).rows[0];
   await query(
     `UPDATE owners SET
        full_name = COALESCE($2, full_name),
@@ -138,6 +156,7 @@ export async function updateOwnerAdmin(req, res) {
      WHERE id = $1`,
     [id, fullName || null, phone || null, status || null]
   );
+  await logDiff(req.ownerId, 'owner_updated', 'owners', id, null, before, { full_name: fullName, phone, status });
 
   res.json({ message: 'Data pemilik diperbarui.' });
 }
@@ -147,6 +166,7 @@ export async function updateBusinessUnitAdmin(req, res) {
   const { id } = req.params;
   const { businessName, businessType, unitNumber, address, city, contactEmail, status } = req.body;
 
+  const before = (await query('SELECT business_name, business_type, unit_number, address, city, contact_email, status FROM business_units WHERE id = $1', [id])).rows[0];
   await query(
     `UPDATE business_units SET
        business_name = COALESCE($2, business_name),
@@ -159,6 +179,9 @@ export async function updateBusinessUnitAdmin(req, res) {
      WHERE id = $1`,
     [id, businessName || null, businessType || null, unitNumber || null, address || null, city || null, contactEmail || null, status || null]
   );
+  await logDiff(req.ownerId, 'unit_updated', 'business_units', id, id, before, {
+    business_name: businessName, business_type: businessType, unit_number: unitNumber, address, city, contact_email: contactEmail, status,
+  });
 
   res.json({ message: 'Data unit usaha diperbarui.' });
 }

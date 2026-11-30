@@ -22,7 +22,7 @@ process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', 
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
 
 const app = express();
-app.use(cors());
+app.use(cors({ exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json());
 
 app.use('/auth', authRoutes);
@@ -45,6 +45,7 @@ app.get('/', (req, res) => res.json({ status: 'ok' }));
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Ukuran file terlalu besar.' });
+  if (err.status === 400) return res.status(400).json({ error: err.message });
   if (err.name === 'MulterError' || /^Format /.test(err.message || '')) return res.status(400).json({ error: err.message });
   console.error('[error]', err);
   res.status(500).json({ error: 'Terjadi kesalahan di server, coba lagi.' });

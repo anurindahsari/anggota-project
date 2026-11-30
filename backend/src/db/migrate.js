@@ -24,6 +24,12 @@ const STEPS = [
   // --- Notulensi: publik (semua orang) atau privat (hanya anggota yang login) ---
   `ALTER TABLE events ADD COLUMN IF NOT EXISTS notulensi_is_public BOOLEAN NOT NULL DEFAULT false`,
 
+  // --- Riwayat perubahan (audit_logs): catatan, kelompok impor, dan unit terkait ---
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS note TEXT`,
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS batch_id UUID`,
+  `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS unit_id UUID`,
+  `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)`,
+
   // --- Notifikasi di dashboard ---
   `CREATE TABLE IF NOT EXISTS notifications (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

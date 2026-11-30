@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { apiFetch, getToken } from '../../lib/api';
+import { apiFetch } from '../../lib/api';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 import { useBadge } from '../../lib/useBadge';
@@ -21,6 +21,7 @@ const ICONS = {
   anggota: 'M17 20h5v-2a4 4 0 00-5-3.9M9 11a4 4 0 100-8 4 4 0 000 8zM2 20v-2a4 4 0 014-4h6a4 4 0 014 4v2',
   acara: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z',
   notulensi: 'M9 12h6m-6 4h6M7 3h7l5 5v13H7V3z',
+  riwayat: 'M12 8v4l3 2M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5',
   foto: 'M4 7h3l2-3h6l2 3h3v13H4V7zm8 10a4 4 0 100-8 4 4 0 000 8z',
   wa: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',
 };
@@ -52,7 +53,6 @@ export default function AdminDashboardPage() {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [expandedTypes, setExpandedTypes] = useState({});
   const badge = useBadge();
-  const [exporting, setExporting] = useState(false);
   const [showFlagged, setShowFlagged] = useState(false);
 
   useEffect(() => {
@@ -68,21 +68,6 @@ export default function AdminDashboardPage() {
       const data = await apiFetch('/admin/business-units/breakdown');
       setBreakdown(data.breakdown);
     }
-  }
-
-  async function handleExport() {
-    setExporting(true);
-    try { await doExport(); } catch (e) { setError('Laporan belum bisa diunduh. Coba lagi sebentar lagi.'); } finally { setExporting(false); }
-  }
-
-  async function doExport() {
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-    const res = await fetch(`${API_URL}/admin/export/payments`, { headers: { Authorization: `Bearer ${getToken()}` } });
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'rekap-pembayaran.csv'; a.click();
-    URL.revokeObjectURL(url);
   }
 
   if (!ready) return null;
@@ -201,12 +186,13 @@ export default function AdminDashboardPage() {
         <h3 className="ad-h3">Iuran dan pembayaran</h3>
         <div className="ad-tiles">
           <Tile href="/admin/pembayaran" icon="cek" title="Cek bukti transfer" desc={pending > 0 ? `${pending} menunggu. Cocokkan dengan mutasi rekening lalu setujui atau tolak.` : 'Cocokkan bukti transfer dengan mutasi rekening, lalu setujui atau tolak.'} />
-          <Tile onClick={handleExport} busy={exporting} icon="unduh" title="Unduh laporan iuran" desc="File yang bisa dibuka di Excel: siapa sudah bayar, berapa, dan kapan." />
+          <Tile href="/admin/laporan" icon="unduh" title="Laporan iuran (Excel)" desc="Unduh laporan rapi, koreksi manual di Excel, lalu unggah kembali. Ada riwayat perubahan." />
         </div>
 
         <h3 className="ad-h3">Data anggota</h3>
         <div className="ad-tiles">
           <Tile href="/admin/anggota" icon="anggota" title="Cari dan ubah data anggota" desc="Cari nama pemilik atau unit usaha, lalu perbaiki nomor HP, alamat, dan data lainnya." />
+          <Tile href="/admin/laporan#riwayat" icon="riwayat" title="Riwayat perubahan" desc="Lihat siapa mengubah apa dan kapan: pembayaran, koreksi, dan data anggota." />
         </div>
 
         <h3 className="ad-h3">Acara</h3>

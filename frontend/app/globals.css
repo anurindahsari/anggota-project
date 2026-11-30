@@ -1064,3 +1064,25 @@ a.list-item:hover, .list-item:hover { background: #FAFBFF; }
   .ad-todo-card { flex-wrap: wrap; }
   .ad-todo-btn { width: 100%; text-align: center; }
 }
+
+/* v8 - halaman laporan iuran */
+.lp-step { display: flex; gap: 16px; margin-bottom: 16px; }
+.lp-num { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.lp-body { flex: 1; min-width: 0; }
+.lp-body h2 { font-size: 17px; margin: 4px 0 6px; }
+.lp-body p { color: var(--text-secondary); font-size: 14px; line-height: 1.55; margin-bottom: 12px; }
+.lp-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.lp-actions .input { flex: 1; min-width: 200px; }
+.lp-select { flex: none !important; min-width: 180px !important; width: auto; }
+.lp-preview { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+.lp-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.lp-changes { display: grid; gap: 8px; margin-top: 12px; max-height: 420px; overflow: auto; }
+.lp-change { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.lp-change-top { display: flex; justify-content: space-between; gap: 10px; }
+.lp-change.lp-ok { background: var(--success-bg); border-color: #BFE8CC; }
+.lp-change.lp-error { background: var(--danger-bg); border-color: #F3C6C6; }
+.lp-change.lp-skip { background: #F7F8FB; }
+.lp-history { display: grid; }
+.lp-hitem { padding: 12px 0; border-top: 1px solid var(--border); display: grid; gap: 2px; }
+.lp-hitem-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 720px) { .lp-step { gap: 12px; } }
