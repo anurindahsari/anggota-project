@@ -188,7 +188,7 @@ export default function HomePage() {
           <div className="home-footer-brand">Hiswana Migas DPC Surabaya</div>
           <nav className="home-footer-links" aria-label="Tautan bawah">
             <Link href="/galeri">Galeri</Link>
-            <Link href="/panduan">Panduan</Link>
+            <Link href="/faq">FAQ</Link>
             <Link href="/kontak">Kontak</Link>
           </nav>
         </div>

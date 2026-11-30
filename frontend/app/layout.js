@@ -14,8 +14,10 @@ const jakarta = localFont({
   display: 'swap',
 });
 
+export const viewport = { themeColor: '#355FF7', width: 'device-width', initialScale: 1 };
+
 export const metadata = {
-  title: 'Hiswana Migas DPC Surabaya',
+  title: { default: 'Hiswana Migas DPC Surabaya', template: '%s | Hiswana Migas DPC Surabaya' },
   description: 'Iuran, acara, dan informasi anggota Hiswana Migas DPC Surabaya',
 };
 

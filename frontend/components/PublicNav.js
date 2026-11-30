@@ -9,7 +9,7 @@ import { useBadge } from '../lib/useBadge';
 const LINKS = [
   { href: '/', label: 'Beranda' },
   { href: '/galeri', label: 'Galeri' },
-  { href: '/panduan', label: 'Panduan' },
+  { href: '/faq', label: 'FAQ' },
   { href: '/kontak', label: 'Kontak' },
 ];
 

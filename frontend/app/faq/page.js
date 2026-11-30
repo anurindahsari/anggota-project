@@ -6,9 +6,9 @@ import PublicNav from '../../components/PublicNav';
 import PageHero from '../../components/PageHero';
 import { useReveal } from '../../lib/useReveal';
 
-const TOPICS = ['Semua', 'Akun', 'Iuran', 'Acara'];
+const TOPICS = ['Semua', 'Akun', 'Iuran', 'Acara', 'Lainnya'];
 
-const FAQ = [
+const ITEMS = [
   { t: 'Akun', q: 'Bagaimana cara masuk?', a: 'Buka halaman Masuk, ketik nomor WhatsApp yang terdaftar dan password kamu, lalu tekan Masuk. Password awal diberikan oleh sekretariat. Kalau akun kamu baru, kamu akan diminta membuat password sendiri saat pertama kali masuk.' },
   { t: 'Akun', q: 'Nomor atau password saya tidak diterima, apa yang harus dilakukan?', a: 'Periksa dulu nomor dan password (tombol "Tampilkan" membantu memastikan tidak salah ketik). Kalau masih gagal, kemungkinan nomor kamu belum terdaftar atau password perlu diatur ulang. Hubungi sekretariat DPC Surabaya.' },
   { t: 'Akun', q: 'Bagaimana cara mengganti password?', a: 'Masuk, buka menu Profil, lalu pilih ganti password. Masukkan password lama dan password baru (minimal 6 karakter).' },
@@ -21,6 +21,8 @@ const FAQ = [
   { t: 'Acara', q: 'Bagaimana cara konfirmasi kehadiran di acara?', a: 'Buka menu Acara, pilih acara yang mau kamu ikuti, lalu tekan Konfirmasi kehadiran. Setelah itu kamu mendapat QR kehadiran untuk ditunjukkan di lokasi.' },
   { t: 'Acara', q: 'Kenapa saya belum bisa konfirmasi kehadiran?', a: 'Seluruh badan usaha milik kamu harus lunas iuran lebih dulu. Cek halaman Iuran untuk melihat mana yang masih perlu dibayar.' },
   { t: 'Acara', q: 'Di mana membaca notulensi rapat?', a: 'Notulensi yang dibuka untuk umum ada di halaman Notulensi. Notulensi khusus anggota muncul di halaman acara yang bersangkutan setelah kamu masuk.' },
+  { t: 'Lainnya', q: 'Bagaimana memasang portal di layar utama ponsel?', a: 'Di Android (Chrome): ketuk menu titik tiga lalu Instal aplikasi atau Tambahkan ke layar utama. Di iPhone (Safari): ketuk tombol Bagikan lalu Tambah ke Layar Utama. Setelah itu portal terbuka seperti aplikasi biasa.' },
+  { t: 'Lainnya', q: 'Ke mana saya bertanya kalau jawabannya tidak ada di sini?', a: 'Hubungi sekretariat lewat halaman Kontak. Sebutkan nama badan usaha dan nomor WhatsApp yang terdaftar supaya cepat dibantu.' },
 ];
 
 const STEPS = [
@@ -30,20 +32,21 @@ const STEPS = [
   { n: 4, t: 'Tunggu verifikasi', d: 'Status berubah jadi Lunas.' },
 ];
 
-export default function PanduanPage() {
+export default function FaqPage() {
   const [topic, setTopic] = useState('Semua');
   const [term, setTerm] = useState('');
   const list = useMemo(() => {
     const k = term.trim().toLowerCase();
-    return FAQ.filter((f) => (topic === 'Semua' || f.t === topic) && (!k || (f.q + ' ' + f.a).toLowerCase().includes(k)));
+    return ITEMS.filter((f) => (topic === 'Semua' || f.t === topic) && (!k || (f.q + ' ' + f.a).toLowerCase().includes(k)));
   }, [topic, term]);
   useReveal(list.length);
 
   return (
     <div className="hx">
       <PublicNav />
-      <PageHero eyebrow="Pusat bantuan" line1="Panduan" line2="pemakaian portal." lead="Jawaban singkat untuk pertanyaan yang paling sering diajukan anggota." />
+      <PageHero eyebrow="Pusat bantuan" line1="FAQ" line2="pertanyaan yang sering diajukan." lead="Jawaban singkat untuk hal yang paling sering ditanyakan anggota." />
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ITEMS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }) }} />
       <div className="kt-wrap pd-wrap">
         <ol className="pd-steps" aria-label="Langkah singkat membayar iuran">
           {STEPS.map((s) => (
@@ -52,8 +55,8 @@ export default function PanduanPage() {
         </ol>
 
         <div className="pd-tools">
-          <label className="sr-only" htmlFor="cari-panduan">Cari pertanyaan</label>
-          <input id="cari-panduan" className="input pd-search" type="search" placeholder="Cari pertanyaan, misalnya: bukti transfer" value={term} onChange={(e) => setTerm(e.target.value)} />
+          <label className="sr-only" htmlFor="cari-faq">Cari pertanyaan</label>
+          <input id="cari-faq" className="input pd-search" type="search" placeholder="Cari pertanyaan, misalnya: bukti transfer" value={term} onChange={(e) => setTerm(e.target.value)} />
           <div className="chips" role="group" aria-label="Topik">
             {TOPICS.map((t) => (
               <button key={t} type="button" className={'chip' + (topic === t ? ' on' : '')} aria-pressed={topic === t} onClick={() => setTopic(t)}>{t}</button>

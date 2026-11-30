@@ -18,7 +18,7 @@ const MEMBER_ITEMS = [
 const PUBLIC_ITEMS = [
   { href: '/', label: 'Beranda', match: [] },
   { href: '/galeri', label: 'Galeri', match: ['/galeri'] },
-  { href: '/panduan', label: 'Panduan', match: ['/panduan'] },
+  { href: '/faq', label: 'FAQ', match: ['/faq'] },
   { href: '/kontak', label: 'Kontak', match: ['/kontak'] },
 ];
 
@@ -32,7 +32,7 @@ function Icon({ name }) {
     case 'Galeri': return (<svg {...c}><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>);
     case 'Profil': return (<svg {...c}><circle cx="12" cy="8.5" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4" /></svg>);
     case 'Beranda': return (<svg {...c}><path d="M4 11l8-6.5 8 6.5" /><path d="M6 10v9h12v-9" /><path d="M10 19v-5h4v5" /></svg>);
-    case 'Panduan': return (<svg {...c}><path d="M5 4.5h10a3 3 0 013 3V20H8a3 3 0 01-3-3z" /><path d="M9 9h5M9 12.5h5" /></svg>);
+    case 'FAQ': return (<svg {...c}><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2" /><path d="M12 17h.01" /></svg>);
     default: return (<svg {...c}><path d="M5 5h4l1.6 4-2 1.3a10 10 0 005.1 5.1l1.3-2 4 1.6v4a2 2 0 01-2 2A15 15 0 013 7a2 2 0 012-2z" /></svg>);
   }
 }
