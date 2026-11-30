@@ -82,7 +82,13 @@ export async function getMySummary(req, res) {
        mp.id AS period_id, mp.name AS period_name,
        COALESCE(bu.standard_amount_due, mp.amount_due) AS amount_due,
        COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'verified'), 0) AS amount_paid,
-       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'pending'), 0) AS amount_pending
+       COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'pending'), 0) AS amount_pending,
+       (SELECT r.status FROM payments r
+         WHERE r.business_unit_id = bu.id AND r.period_id = mp.id AND r.status IN ('pending','verified','rejected')
+         ORDER BY COALESCE(r.verified_at, r.submitted_at, r.created_at) DESC LIMIT 1) AS last_status,
+       (SELECT r.reject_reason FROM payments r
+         WHERE r.business_unit_id = bu.id AND r.period_id = mp.id AND r.status IN ('pending','verified','rejected')
+         ORDER BY COALESCE(r.verified_at, r.submitted_at, r.created_at) DESC LIMIT 1) AS last_reject_reason
      FROM business_units bu
      CROSS JOIN membership_periods mp
      LEFT JOIN payments p ON p.business_unit_id = bu.id AND p.period_id = mp.id
@@ -103,6 +109,8 @@ export async function getMySummary(req, res) {
     pendingAmount: Number(u.amount_pending),
     shortfall: Math.max(Number(u.amount_due) - Number(u.amount_paid), 0),
     status: Number(u.amount_paid) >= Number(u.amount_due) ? 'lunas' : 'kurang',
+    // Hanya terisi bila bukti terakhir ditolak, supaya dashboard bisa menjelaskan alasannya.
+    rejectedReason: u.last_status === 'rejected' ? (u.last_reject_reason || 'Bukti transfer belum bisa diverifikasi.') : null,
   }));
 
   res.json({ units: result });

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getToken, getRole } from '../lib/api';
+import { useBadge } from '../lib/useBadge';
 
 const LINKS = [
   { href: '/', label: 'Beranda' },
@@ -17,6 +18,7 @@ export default function PublicNav() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const badge = useBadge();
 
   useEffect(() => {
     setLoggedIn(!!getToken());
@@ -56,11 +58,13 @@ export default function PublicNav() {
 
         {isAdmin && (
           <Link href="/admin">
-            <button className="btn btn-secondary btn-sm">Admin</button>
+            <button className="btn btn-secondary btn-sm">
+              Admin{badge.pendingPayments > 0 && <span className="nav-count" aria-label={`${badge.pendingPayments} pembayaran menunggu verifikasi`}>{badge.pendingPayments}</span>}
+            </button>
           </Link>
         )}
         <Link href={loggedIn ? '/dashboard' : '/login'}>
-          <button className={`btn btn-primary btn-sm ${loggedIn ? 'hide-mobile' : ''}`}>{loggedIn ? 'Dashboard' : 'Masuk'}</button>
+          <button className={`btn btn-primary btn-sm ${loggedIn ? 'hide-mobile' : ''}`}>{loggedIn ? 'Dashboard' : 'Masuk'}{loggedIn && badge.unread > 0 && <span className="nav-count" aria-label={`${badge.unread} notifikasi baru`}>{badge.unread}</span>}</button>
         </Link>
       </div>
     </div>

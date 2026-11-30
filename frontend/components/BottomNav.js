@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { getToken } from '../lib/api';
+import { useBadge } from '../lib/useBadge';
 
 // Bilah navigasi bawah untuk ponsel (tampil hanya di layar <= 768px, lihat .bottom-nav).
 // Isinya 4 tujuan saja, mengikuti pedoman Material (3-5 tujuan) supaya mudah dijangkau ibu jari.
@@ -39,6 +40,7 @@ function Icon({ name }) {
 export default function BottomNav() {
   const pathname = usePathname();
   const [loggedIn, setLoggedIn] = useState(false);
+  const badge = useBadge();
 
   useEffect(() => {
     setLoggedIn(!!getToken());
@@ -56,7 +58,10 @@ export default function BottomNav() {
           : item.match.some((m) => pathname === m || pathname.startsWith(m + '/'));
         return (
           <Link key={item.href} href={item.href} className={`bottom-nav-item ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined}>
-            <Icon name={item.label} />
+            <span className="bottom-nav-icon">
+              <Icon name={item.label} />
+              {loggedIn && item.label === 'Iuran' && badge.unread > 0 && <i className="bottom-nav-dot" aria-label={`${badge.unread} notifikasi baru`} />}
+            </span>
             <span>{item.label}</span>
           </Link>
         );

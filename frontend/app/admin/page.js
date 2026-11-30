@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiFetch, getToken } from '../../lib/api';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
+import { useBadge } from '../../lib/useBadge';
 
 export default function AdminDashboardPage() {
   const ready = useAuthGuard();
@@ -14,6 +15,7 @@ export default function AdminDashboardPage() {
   const [breakdown, setBreakdown] = useState(null);
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [expandedTypes, setExpandedTypes] = useState({});
+  const badge = useBadge();
 
   useEffect(() => {
     if (!ready) return;
@@ -129,8 +131,11 @@ export default function AdminDashboardPage() {
           </Link>
           <Link href="/admin/pembayaran">
             <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Approve pembayaran</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Verifikasi bukti transfer manual</div>
+              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>
+                Verifikasi pembayaran{' '}
+                {badge.pendingPayments > 0 && <span className="badge badge-pending" style={{ marginLeft: 4 }}>{badge.pendingPayments} menunggu</span>}
+              </div>
+              <div className="text-secondary" style={{ fontSize: 13 }}>Cocokkan bukti transfer dengan mutasi rekening</div>
             </div>
           </Link>
           <div className="card" style={{ cursor: 'pointer' }} onClick={handleExport}>

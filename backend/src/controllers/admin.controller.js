@@ -64,20 +64,22 @@ export async function exportPaymentsCsv(req, res) {
   const { rows } = await query(
     `SELECT
        o.full_name, bu.business_name, bu.business_type, bu.unit_number,
-       mp.name AS period, p.amount, p.method, p.status, p.verified_at
+       mp.name AS period, p.amount, p.unique_code, (p.amount + p.unique_code) AS total_transfer,
+       p.method, p.status, p.verified_at
      FROM payments p
      JOIN business_units bu ON bu.id = p.business_unit_id
      JOIN owners o ON o.id = bu.owner_id
      JOIN membership_periods mp ON mp.id = p.period_id
      WHERE ($1::uuid IS NULL OR p.period_id = $1)
+       AND p.status IN ('pending','verified','rejected')
      ORDER BY o.full_name`,
     [periodId || null]
   );
 
-  const header = 'nama_pemilik,nama_usaha,bidang_usaha,nomor_unit,periode,jumlah,metode,status,tanggal_verifikasi\n';
+  const header = 'nama_pemilik,nama_usaha,bidang_usaha,nomor_unit,periode,iuran,kode_unik,total_transfer,metode,status,tanggal_verifikasi\n';
   const csvBody = rows
     .map((r) =>
-      [r.full_name, r.business_name, r.business_type, r.unit_number, r.period, r.amount, r.method, r.status, r.verified_at]
+      [r.full_name, r.business_name, r.business_type, r.unit_number, r.period, r.amount, r.unique_code, r.total_transfer, r.method, r.status, r.verified_at]
         .map((v) => `"${v ?? ''}"`)
         .join(',')
     )

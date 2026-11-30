@@ -146,3 +146,27 @@ CREATE TABLE audit_logs (
     new_value JSONB,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ============================================
+-- TAMBAHAN: verifikasi transfer manual dengan kode unik + notifikasi dashboard
+-- (dijalankan otomatis oleh backend/src/db/migrate.js saat start; ditulis di sini sebagai dokumentasi)
+--   payments.status: awaiting (kode unik sudah diberikan, belum ada bukti) | pending | verified | rejected | expired
+--   payments.amount       = iuran yang dicatat (TIDAK termasuk kode unik)
+--   payments.unique_code  = 1–99 (naik ke 100–199 bila penuh); total transfer = amount + unique_code
+-- ============================================
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS unique_code INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS proof_hash VARCHAR(64);
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS reject_reason TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id UUID NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+    type VARCHAR(40) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body TEXT,
+    link VARCHAR(300),
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
