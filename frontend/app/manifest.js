@@ -1,6 +1,6 @@
 export default function manifest() {
   return {
-    name: 'Portal Anggota Hiswana Migas DPC Surabaya',
+    name: 'Anggota Hiswana Migas DPC Surabaya',
     short_name: 'Hiswana SBY',
     description: 'Iuran, acara, dan informasi anggota Hiswana Migas DPC Surabaya',
     start_url: '/dashboard',

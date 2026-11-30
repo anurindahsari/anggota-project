@@ -94,7 +94,7 @@ export async function undoCheckin(req, res) {
 }
 
 // ---------------------------------------------------------------------------
-// Pembayaran manual (tunai / transfer yang tidak lewat portal)
+// Pembayaran manual (tunai / transfer yang tidak lewat situs)
 // ---------------------------------------------------------------------------
 const KINDS = { tunai: 'Tunai', transfer: 'Transfer bank', lainnya: 'Lainnya' };
 

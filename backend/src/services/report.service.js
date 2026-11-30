@@ -108,7 +108,7 @@ const line = { style: 'thin', color: { argb: 'FFE3E6EF' } };
 
 export async function buildWorkbook(period, rows, actorName) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Portal Hiswana Migas DPC Surabaya';
+  wb.creator = 'Hiswana Migas DPC Surabaya';
   wb.created = new Date();
   const at = nowYM();
   const nMonths = monthsDue(period, at).length;
@@ -219,12 +219,12 @@ export async function buildWorkbook(period, rows, actorName) {
     ['3. Tarif iuran per bulan berubah: pada baris unit yang bersangkutan isi Perubahan 1 (nominal per bulan) dan Mulai bulan (misalnya ketik 1/3/2027 untuk Maret 2027).', false],
     ['      Kalau masih ada perubahan berikutnya, isi Perubahan 2 dengan cara yang sama. Boleh memakai rumus Excel, dan boleh disalin ke bawah untuk banyak unit sekaligus.', false],
     ['      Nominal berlaku mulai bulan itu dan seterusnya, dan menggantikan tarif sebelumnya.', false],
-    ['4. Simpan file (tetap .xlsx), buka menu Laporan iuran di portal, lalu unggah file ini.', false],
+    ['4. Simpan file (tetap .xlsx), buka menu Laporan iuran di situs, lalu unggah file ini.', false],
     ['5. Periksa pratinjau, lalu tekan Terapkan. Semua perubahan tercatat di Riwayat perubahan.', false],
     ['', false],
     ['Yang perlu diperhatikan', true],
     ['- Baris yang kolom kuningnya tidak diubah tidak akan disentuh. Jangan menghapus atau menggeser kolom, dan jangan mengubah kolom yang tidak kuning.', false],
-    ['- Kalau data sebuah unit sudah berubah di portal setelah file ini diunduh, baris itu tidak diterapkan. Unduh ulang laporan terbaru.', false],
+    ['- Kalau data sebuah unit sudah berubah di situs setelah file ini diunduh, baris itu tidak diterapkan. Unduh ulang laporan terbaru.', false],
     ['- Lunas mencatat pembayaran manual sebesar kekurangannya. Belum lunas membatalkan pembayaran yang sudah terverifikasi (datanya tidak dihapus).', false],
     ['- Iuran per bulan = total iuran setahun unit dibagi 12, kecuali sudah ada perubahan tarif.', false],
   ];
@@ -266,12 +266,12 @@ const rawOf = (c) => { const v = c ? c.value : null; return v && typeof v === 'o
 
 export async function parseUpload(buffer) {
   const wb = new ExcelJS.Workbook();
-  try { await wb.xlsx.load(buffer); } catch { throw new Error('File tidak bisa dibaca. Pastikan file berformat Excel (.xlsx) hasil unduhan dari portal.'); }
+  try { await wb.xlsx.load(buffer); } catch { throw new Error('File tidak bisa dibaca. Pastikan file berformat Excel (.xlsx) hasil unduhan dari situs.'); }
   const ws = wb.getWorksheet(SHEET);
   const meta = wb.getWorksheet('meta');
   const periodId = meta ? cellText(meta.getCell('B1')) : '';
   if (!ws || !UUID_RE.test(periodId) || cellText(ws.getCell(HEADER_ROW, C.id)) !== HEADERS[C.id - 1]) {
-    throw new Error('File ini bukan laporan hasil unduhan portal, atau kolomnya sudah diubah. Unduh laporan baru lalu isi kolom kuningnya.');
+    throw new Error('File ini bukan laporan hasil unduhan situs, atau kolomnya sudah diubah. Unduh laporan baru lalu isi kolom kuningnya.');
   }
   if (cellText(meta.getCell('B3')) !== VERSION) {
     throw new Error('File ini dari versi laporan yang lama. Unduh laporan baru, lalu isi kembali koreksinya.');
@@ -338,7 +338,7 @@ export async function planChanges(db, parsed) {
     if (!statusChanged && !rateChanged && !it.note) { untouched++; continue; }
 
     const e = { row: it.row, unitId: it.unitId, note: it.note, owner: cur?.owner, business: cur?.business_name, unitNumber: cur?.spbu };
-    if (!cur) { changes.push({ ...e, state: 'error', message: 'Unit usaha tidak ditemukan di portal.' }); continue; }
+    if (!cur) { changes.push({ ...e, state: 'error', message: 'Unit usaha tidak ditemukan di situs.' }); continue; }
     e.from = cur.status; e.due = cur.due; e.paid = cur.paid;
     const err = (message) => changes.push({ ...e, state: 'error', message });
 
@@ -349,7 +349,7 @@ export async function planChanges(db, parsed) {
       if (it.note.length > 300) { err('Catatan koreksi maksimal 300 karakter.'); continue; }
       if (it.baseline && it.baseline !== cur.status) { err(`Status sudah berubah sejak file diunduh (sekarang: ${cur.status}). Unduh laporan terbaru.`); continue; }
     }
-    if (rateChanged && JSON.stringify(ratesKey(cur.rates)) !== JSON.stringify(it.baseRates)) { err('Tarif unit ini sudah diubah di portal sejak file diunduh. Unduh laporan terbaru.'); continue; }
+    if (rateChanged && JSON.stringify(ratesKey(cur.rates)) !== JSON.stringify(it.baseRates)) { err('Tarif unit ini sudah diubah di situs sejak file diunduh. Unduh laporan terbaru.'); continue; }
 
     if (rateChanged) {
       e.rate = { next: rr.rates, from: `Perubahan 1: ${rateText(cur.rates.c1)}. Perubahan 2: ${rateText(cur.rates.c2)}`, to: `Perubahan 1: ${rateText(rr.rates.c1)}. Perubahan 2: ${rateText(rr.rates.c2)}` };

@@ -176,9 +176,9 @@ export async function exportPaymentUnits(req, res) {
 // Nada dibuat bertahap: ramah dulu, lalu lebih tegas bila diminta. Pesan memuat nama, unit, dan nominal.
 const TEMPLATES = {
   ramah: (n, period, lines, total) =>
-    `Yth. Bapak/Ibu ${n},\n\nSalam dari Hiswana Migas DPC Surabaya. Kami ingin mengingatkan dengan hormat bahwa iuran tahun ${period} untuk unit berikut belum tercatat lunas:\n${lines}\n\nTotal kekurangan: ${total}.\n\nBila sudah membayar, mohon abaikan pesan ini atau kirim bukti transfernya lewat portal anggota. Terima kasih atas perhatiannya.`,
+    `Yth. Bapak/Ibu ${n},\n\nSalam dari Hiswana Migas DPC Surabaya. Kami ingin mengingatkan dengan hormat bahwa iuran tahun ${period} untuk unit berikut belum tercatat lunas:\n${lines}\n\nTotal kekurangan: ${total}.\n\nBila sudah membayar, mohon abaikan pesan ini atau kirim bukti transfernya lewat situs anggota. Terima kasih atas perhatiannya.`,
   tegas: (n, period, lines, total) =>
-    `Yth. Bapak/Ibu ${n},\n\nIuran tahun ${period} untuk unit berikut masih belum lunas:\n${lines}\n\nTotal kekurangan: ${total}.\n\nMohon segera lakukan pembayaran dan unggah bukti transfer di portal anggota. Bila ada kendala, silakan balas pesan ini. Terima kasih.`,
+    `Yth. Bapak/Ibu ${n},\n\nIuran tahun ${period} untuk unit berikut masih belum lunas:\n${lines}\n\nTotal kekurangan: ${total}.\n\nMohon segera lakukan pembayaran dan unggah bukti transfer di situs anggota. Bila ada kendala, silakan balas pesan ini. Terima kasih.`,
 };
 
 function composeReminders(units, periodName, tone, custom) {

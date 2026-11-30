@@ -243,7 +243,7 @@ async function setTempPassword(ownerId) {
   return pw;
 }
 async function sendCredentials(owner, pw, firstTime) {
-  const intro = firstTime ? 'akun portal anggota Hiswana Migas DPC Surabaya Anda sudah dibuat.' : 'password portal anggota Hiswana Migas DPC Surabaya Anda sudah direset.';
+  const intro = firstTime ? 'akun situs anggota Hiswana Migas DPC Surabaya Anda sudah dibuat.' : 'password situs anggota Hiswana Migas DPC Surabaya Anda sudah direset.';
   const msg = `Yth. Bapak/Ibu ${owner.full_name},\n\n${intro}\n\nNomor masuk: ${owner.phone}\nPassword sementara: ${pw}\n\nBuka ${loginUrl()} lalu masuk. Anda akan diminta membuat password baru sendiri. Jangan bagikan password sementara ini ke siapa pun.`;
   return sendWhatsApp(owner.phone, msg);
 }

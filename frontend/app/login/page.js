@@ -48,7 +48,7 @@ export default function LoginPage() {
         <aside className="lg-side" aria-hidden="false">
           <div className="hx-mesh" aria-hidden="true"><i /><i /><i /></div>
           <div className="lg-side-inner">
-            <span className="home-eyebrow">Portal anggota</span>
+            <span className="home-eyebrow">Layanan anggota</span>
             <h1 className="hx-h1 lg-h1"><span>Selamat datang</span><span className="hx-h1-grad">kembali.</span></h1>
             <ul className="lg-points">
               {POINTS.map((p) => (<li key={p}><span aria-hidden="true">✓</span>{p}</li>))}

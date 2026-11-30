@@ -21,7 +21,7 @@ const ITEMS = [
   { t: 'Acara', q: 'Bagaimana cara konfirmasi kehadiran di acara?', a: 'Buka menu Acara, pilih acara yang mau kamu ikuti, lalu tekan Konfirmasi kehadiran. Setelah itu kamu mendapat QR kehadiran untuk ditunjukkan di lokasi.' },
   { t: 'Acara', q: 'Kenapa saya belum bisa konfirmasi kehadiran?', a: 'Seluruh badan usaha milik kamu harus lunas iuran lebih dulu. Cek halaman Iuran untuk melihat mana yang masih perlu dibayar.' },
   { t: 'Acara', q: 'Di mana membaca notulensi rapat?', a: 'Notulensi yang dibuka untuk umum ada di halaman Notulensi. Notulensi khusus anggota muncul di halaman acara yang bersangkutan setelah kamu masuk.' },
-  { t: 'Lainnya', q: 'Bagaimana memasang portal di layar utama ponsel?', a: 'Di Android (Chrome): ketuk menu titik tiga lalu Instal aplikasi atau Tambahkan ke layar utama. Di iPhone (Safari): ketuk tombol Bagikan lalu Tambah ke Layar Utama. Setelah itu portal terbuka seperti aplikasi biasa.' },
+  { t: 'Lainnya', q: 'Bagaimana memasang situs ini di layar utama ponsel?', a: 'Di Android (Chrome): ketuk menu titik tiga lalu Instal aplikasi atau Tambahkan ke layar utama. Di iPhone (Safari): ketuk tombol Bagikan lalu Tambah ke Layar Utama. Setelah itu situs terbuka seperti aplikasi biasa.' },
   { t: 'Lainnya', q: 'Ke mana saya bertanya kalau jawabannya tidak ada di sini?', a: 'Hubungi sekretariat lewat halaman Kontak. Sebutkan nama badan usaha dan nomor WhatsApp yang terdaftar supaya cepat dibantu.' },
 ];
 

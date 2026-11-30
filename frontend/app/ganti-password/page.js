@@ -43,7 +43,7 @@ export default function GantiPasswordPage() {
       <PublicNav />
       <div className="page pgx">
         <h1 className="page-title">Buat password baru</h1>
-        <p className="page-subtitle">Demi keamanan akun, ganti password sementara dengan password pilihanmu sendiri. Setelah ini kamu bisa memakai portal seperti biasa.</p>
+        <p className="page-subtitle">Demi keamanan akun, ganti password sementara dengan password pilihanmu sendiri. Setelah ini kamu bisa memakai situs seperti biasa.</p>
         <form onSubmit={submit}>
           <div className="field">
             <label className="label" htmlFor="cur">Password sementara</label>

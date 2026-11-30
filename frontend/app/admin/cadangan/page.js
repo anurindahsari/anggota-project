@@ -18,7 +18,7 @@ export default function CadanganPage() {
 
   async function backup() {
     setBusy(true); setErr(''); setMsg('');
-    try { await downloadFile('/admin/backup.xlsx', 'cadangan-portal.xlsx'); setMsg('Cadangan sudah diunduh. Simpan di tempat aman, misalnya Google Drive.'); }
+    try { await downloadFile('/admin/backup.xlsx', 'cadangan-data.xlsx'); setMsg('Cadangan sudah diunduh. Simpan di tempat aman, misalnya Google Drive.'); }
     catch (e) { setErr(e.message); } finally { setBusy(false); }
   }
   async function check() {

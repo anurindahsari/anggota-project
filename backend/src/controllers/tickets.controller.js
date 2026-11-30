@@ -5,7 +5,7 @@ import { sendWhatsApp } from '../services/wa.service.js';
 
 // Pesan dari anggota/tamu lewat web (pertanyaan, masukan, kendala). Jawaban ditulis admin di web;
 // WhatsApp hanya dipakai untuk memberi tahu bahwa pesan diterima dan sudah dijawab.
-export const CATEGORIES = { pertanyaan: 'Pertanyaan', masukan: 'Masukan atau saran', kendala: 'Kendala di portal', iuran: 'Iuran dan pembayaran', lainnya: 'Lainnya' };
+export const CATEGORIES = { pertanyaan: 'Pertanyaan', masukan: 'Masukan atau saran', kendala: 'Kendala di situs', iuran: 'Iuran dan pembayaran', lainnya: 'Lainnya' };
 const STATUSES = ['baru', 'diproses', 'selesai'];
 const APP_URL = () => (process.env.APP_URL || 'https://www.hiswanamigassby.com').replace(/\/$/, '');
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -30,11 +30,12 @@ export async function createTicket(req, res) {
 
   const name = String(b.name || '').trim().slice(0, 150);
   const phone = normalizePhone(b.phone);
-  const businessName = String(b.businessName || '').trim().slice(0, 200) || null;
+  const businessName = String(b.businessName || '').trim().slice(0, 200);
   const category = CATEGORIES[b.category] ? b.category : 'pertanyaan';
   const message = String(b.message || '').trim();
   if (name.length < 2) return res.status(400).json({ error: 'Nama wajib diisi.' });
   if (!phone) return res.status(400).json({ error: 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.' });
+  if (businessName.length < 2) return res.status(400).json({ error: 'Nama badan usaha wajib diisi.' });
   if (message.length < 10) return res.status(400).json({ error: 'Tulis pesan minimal 10 huruf supaya kami paham maksudnya.' });
   if (message.length > 2000) return res.status(400).json({ error: 'Pesan terlalu panjang (maksimal 2000 huruf).' });
 
@@ -54,7 +55,7 @@ export async function createTicket(req, res) {
   if (!ticket) return res.status(500).json({ error: 'Pesan belum bisa disimpan. Coba lagi.' });
   await query(`INSERT INTO ticket_messages (ticket_id, author, body) VALUES ($1,'user',$2)`, [ticket.id, message]);
 
-  // Beri tahu admin lewat notifikasi di portal (lencana di dashboard), dan kirim tanda terima ke pengirim.
+  // Beri tahu admin lewat notifikasi di situs (lencana di dashboard), dan kirim tanda terima ke pengirim.
   sendWhatsApp(phone, `Yth. ${name},\n\nPesan Anda sudah kami terima dengan kode ${ticket.code}. Sekretariat Hiswana Migas DPC Surabaya akan menjawab di web, dan kami kabari lewat WhatsApp ini bila sudah ada jawaban.\n\nPantau pesan Anda di:\n${trackUrl(ticket.token)}`).catch(() => {});
   res.status(201).json({ code: ticket.code, token: ticket.token });
 }

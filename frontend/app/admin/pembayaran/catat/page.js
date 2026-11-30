@@ -92,7 +92,7 @@ export default function CatatPembayaranPage() {
       </div>
       <div className="page pgx">
         <h1 className="page-title">Catat pembayaran manual</h1>
-        <p className="page-subtitle">Untuk iuran yang dibayar tunai atau lewat jalur lain, bukan lewat portal. Pembayaran langsung tercatat lunas dan masuk riwayat perubahan.</p>
+        <p className="page-subtitle">Untuk iuran yang dibayar tunai atau lewat jalur lain, bukan lewat situs. Pembayaran langsung tercatat lunas dan masuk riwayat perubahan.</p>
 
         {done && <div className="alert alert-success" role="status">{done}</div>}
         {error && <div className="alert alert-danger" role="alert">{error}</div>}

@@ -100,7 +100,7 @@ export async function downloadBackup(req, res) {
       .map((r) => ({ ...r, old_value: r.old_value ? JSON.stringify(r.old_value) : '', new_value: r.new_value ? JSON.stringify(r.new_value) : '' })));
   const stamp = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-  res.setHeader('Content-Disposition', `attachment; filename="cadangan-portal-${stamp}.xlsx"`);
+  res.setHeader('Content-Disposition', `attachment; filename="cadangan-data-${stamp}.xlsx"`);
   await wb.xlsx.write(res);
   res.end();
 }
