@@ -210,3 +210,66 @@ export async function getBusinessUnitBreakdown(req, res) {
   `);
   res.json({ breakdown: rows });
 }
+
+// GET /admin/payment-stats?type=SPBU&type=Agen%20LPG&city=Surabaya
+// Persentase unit yang sudah lunas pada periode berjalan, bisa disaring per bidang usaha dan kota (boleh digabung).
+// Dalam satu kelompok filter berlaku "atau"; antar kelompok berlaku "dan".
+export async function getPaymentStats(req, res) {
+  const arr = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+  const types = arr(req.query.type), cities = arr(req.query.city);
+
+  const { rows } = await query(`
+    WITH cur AS (
+      SELECT id, name FROM membership_periods WHERE end_date >= now() ORDER BY start_date DESC LIMIT 1
+    ), u AS (
+      SELECT bu.id,
+             COALESCE(NULLIF(TRIM(bu.business_type), ''), 'Belum diisi') AS type_label,
+             COALESCE(NULLIF(TRIM(bu.city), ''), 'Belum diisi') AS city_label,
+             (COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.business_unit_id = bu.id AND p.period_id = cur.id AND p.status = 'verified'), 0) >= iuran_due(cur.id, bu.id)) AS lunas,
+             cur.name AS period_name
+      FROM business_units bu CROSS JOIN cur
+      JOIN owners o ON o.id = bu.owner_id AND o.role <> 'admin'
+    )
+    SELECT type_label, city_label, lunas, period_name, COUNT(*)::int AS n FROM u GROUP BY 1,2,3,4
+  `);
+
+  // Satukan penulisan yang beda huruf besar/kecil (mis. "spbu" dan "SPBU") dan pakai penulisan yang paling sering.
+  const canon = { type: new Map(), city: new Map() };
+  const tally = (kind, label, n) => {
+    const k = label.toLowerCase();
+    const e = canon[kind].get(k) || { best: label, bestN: 0, seen: new Map() };
+    e.seen.set(label, (e.seen.get(label) || 0) + n);
+    if (e.seen.get(label) > e.bestN) { e.best = label; e.bestN = e.seen.get(label); }
+    canon[kind].set(k, e);
+  };
+  rows.forEach((r) => { tally('type', r.type_label, r.n); tally('city', r.city_label, r.n); });
+
+  const acc = () => ({ total: 0, lunas: 0 });
+  const add = (a, r) => { a.total += r.n; if (r.lunas) a.lunas += r.n; };
+  const overall = acc(), byType = new Map(), byCity = new Map(), combos = new Map();
+  const inT = (r) => types.length === 0 || types.includes(r.type_label.toLowerCase());
+  const inC = (r) => cities.length === 0 || cities.includes(r.city_label.toLowerCase());
+  for (const r of rows) {
+    const tk = r.type_label.toLowerCase(), ck = r.city_label.toLowerCase();
+    if (inC(r)) add(byType.get(tk) || byType.set(tk, acc()).get(tk), r);   // daftar bidang: ikut filter kota
+    if (inT(r)) add(byCity.get(ck) || byCity.set(ck, acc()).get(ck), r);   // daftar kota: ikut filter bidang
+    if (inT(r) && inC(r)) {
+      add(overall, r);
+      const key = tk + '||' + ck;
+      add(combos.get(key) || combos.set(key, acc()).get(key), r);
+    }
+  }
+  const nice = (t) => (t === t.toLowerCase() ? t.replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()) : t);
+  for (const m of [canon.type, canon.city]) for (const e of m.values()) e.best = nice(e.best);
+  const pct = (a) => (a.total ? Math.round((a.lunas / a.total) * 1000) / 10 : 0);
+  const out = (m, kind) => [...m.entries()].map(([k, a]) => ({ key: k, label: canon[kind].get(k).best, ...a, kurang: a.total - a.lunas, pct: pct(a) })).sort((a, b) => b.total - a.total);
+  const allTypes = [...canon.type.entries()].map(([k, e]) => ({ key: k, label: e.best })).sort((a, b) => a.label.localeCompare(b.label));
+  const allCities = [...canon.city.entries()].map(([k, e]) => ({ key: k, label: e.best })).sort((a, b) => a.label.localeCompare(b.label));
+  res.json({
+    period: rows[0]?.period_name || null,
+    overall: { ...overall, kurang: overall.total - overall.lunas, pct: pct(overall) },
+    byType: out(byType, 'type'), byCity: out(byCity, 'city'),
+    combos: [...combos.entries()].map(([k, a]) => { const [t, c] = k.split('||'); return { type: canon.type.get(t).best, city: canon.city.get(c).best, ...a, kurang: a.total - a.lunas, pct: pct(a) }; }).sort((a, b) => b.total - a.total).slice(0, 60),
+    options: { types: allTypes, cities: allCities },
+  });
+}

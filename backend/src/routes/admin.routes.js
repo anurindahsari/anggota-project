@@ -8,6 +8,7 @@ import {
   updateOwnerAdmin,
   updateBusinessUnitAdmin,
   getBusinessUnitBreakdown,
+  getPaymentStats,
 } from '../controllers/admin.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
@@ -15,6 +16,7 @@ import { listTestData, deleteTestData } from '../controllers/testdata.controller
 
 const router = Router();
 router.get('/summary', requireAuth, requireAdmin, getDashboardSummary);
+router.get('/payment-stats', requireAuth, requireAdmin, getPaymentStats);
 router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
 router.get('/business-units/breakdown', requireAuth, requireAdmin, getBusinessUnitBreakdown);
 router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);

@@ -1302,3 +1302,22 @@ label.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44p
 .fp-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .fp-btn { flex: none; cursor: pointer; margin: 0; }
 .fp-name { min-width: 0; color: var(--text-secondary); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== v13: persentase iuran admin ===== */
+.ps-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.ps-pct { font-size: clamp(40px, 9vw, 56px); font-weight: 800; letter-spacing: -.04em; line-height: 1.1; color: var(--brand); }
+.ps-sub { color: var(--text-secondary); font-size: 14.5px; }
+.ps-group { margin-top: 12px; }
+.ps-group-h { font-size: 13px; font-weight: 700; letter-spacing: .03em; color: var(--text-secondary); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+.ps .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ps-rows { display: grid; gap: 8px; transition: opacity .2s; }
+.ps-rows.is-loading { opacity: .55; }
+.ps-row { display: grid; gap: 8px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: #fff; font: inherit; color: inherit; cursor: pointer; min-height: 56px; transition: border-color .15s, background .15s; }
+.ps-row.static { cursor: default; }
+.ps-row:not(.static):hover { border-color: var(--brand); }
+.ps-row.on { border-color: var(--brand); background: var(--brand-soft); }
+.ps-row-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.ps-name { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+.ps-num { font-size: 13.5px; color: var(--text-secondary); white-space: nowrap; }
+.ps-num b { color: var(--text-primary); font-size: 15px; }
+.ps-mini { height: 8px; }

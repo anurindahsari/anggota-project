@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 import { useBadge } from '../../lib/useBadge';
+import PayStats from '../../components/PayStats';
 
 const ISSUE_LABEL = {
   missing_phone: 'Nomor HP belum ada',
@@ -135,9 +136,12 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        <h2 className="ad-h2">Siapa yang sudah bayar iuran</h2>
+        <PayStats />
+
         {currentPeriod && (
           <>
-            <h2 className="ad-h2">Kondisi {currentPeriod.name}</h2>
+            <h2 className="ad-h2">Ringkasan {currentPeriod.name}</h2>
             <div className="card">
               <div className="ad-progress-head">
                 <span><b>{lunas}</b> dari {total} unit usaha sudah lunas</span>
