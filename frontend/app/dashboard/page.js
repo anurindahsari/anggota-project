@@ -64,25 +64,98 @@ export default function DashboardPage() {
     </div>
   );
 
-  const totalLunas = units.filter((u) => u.status === 'lunas').length;
-  const totalKurang = units.length - totalLunas;
+  const rupiah = (n) => `Rp${Number(n || 0).toLocaleString('id-ID')}`;
+  const needPay = units.filter((u) => u.status !== 'lunas' && !(u.pendingAmount > 0));
+  const checking = units.filter((u) => u.status !== 'lunas' && u.pendingAmount > 0);
+  const done = units.filter((u) => u.status === 'lunas');
+  const totalDue = needPay.reduce((a, u) => a + (u.shortfall || 0), 0);
+  const rejected = needPay.filter((u) => u.rejectedReason);
+  const payHref = (u) => `/pay/${u.businessUnitId}?periodId=${u.periodId}&amount=${u.shortfall}&name=${encodeURIComponent(u.businessName)}`;
+
+  let tone = 'ok', title = 'Semua iuran sudah lunas', text = 'Terima kasih. Saat ini tidak ada yang perlu kamu bayar.';
+  if (needPay.length > 0) {
+    tone = 'due';
+    title = `${rupiah(totalDue)} perlu dibayar`;
+    text = needPay.length === 1 ? `Untuk 1 badan usaha: ${needPay[0].businessName}.` : `Untuk ${needPay.length} badan usaha. Pilih yang mau dibayar di bawah.`;
+    if (rejected.length) text = `Ada ${rejected.length} bukti transfer yang ditolak admin. Kirim ulang bukti yang benar.`;
+  } else if (checking.length > 0) {
+    tone = 'wait';
+    title = 'Bukti transfer sedang dicek admin';
+    text = 'Tidak ada yang perlu kamu lakukan sekarang. Status berubah jadi Lunas setelah admin memverifikasi.';
+  }
+
+  function UnitCard({ u, kind }) {
+    return (
+      <li className={`mb-card mb-${kind}`}>
+        <Link href={`/unit/${u.businessUnitId}`} className="mb-card-main">
+          <span className="mb-card-name">{u.businessName}</span>
+          <span className="mb-card-meta">{u.unitNumber ? `No. SPBU ${u.unitNumber}` : 'Bukan SPBU'} · {u.period}</span>
+          {kind === 'due' && u.rejectedReason && <span className="mb-card-reject">Bukti ditolak: {u.rejectedReason}</span>}
+        </Link>
+        <div className="mb-card-side">
+          {kind === 'due' && (
+            <>
+              <span className="mb-amount">{rupiah(u.shortfall)}</span>
+              <Link href={payHref(u)} className="btn btn-primary btn-sm">{u.rejectedReason ? 'Kirim ulang bukti' : 'Bayar'}</Link>
+            </>
+          )}
+          {kind === 'wait' && <span className="mb-tag mb-tag-wait"><span aria-hidden="true">⏳</span> Menunggu verifikasi</span>}
+          {kind === 'done' && <span className="mb-tag mb-tag-ok"><span aria-hidden="true">✓</span> Lunas</span>}
+        </div>
+      </li>
+    );
+  }
 
   return (
     <div>
       <PublicNav />
-      <div className="page-wide">
-        <div className="row-between" style={{ marginBottom: 16 }}>
-          <Link href="/events" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-            Event terdekat {upcomingCount > 0 ? `(${upcomingCount})` : ''} →
-          </Link>
+      <div className="page-wide mb-page">
+        <div className="mb-top">
+          <h1 className="page-title">Iuran saya</h1>
           <button onClick={handleLogout} className="btn btn-secondary btn-sm">Keluar</button>
         </div>
 
-        <h1 className="page-title">Dashboard</h1>
-        <p className="page-subtitle">Status iuran seluruh badan usaha kamu. Klik salah satu untuk lihat detail & ubah data.</p>
+        <section className={`mb-hero mb-hero-${tone}`} aria-live="polite">
+          <span className="mb-hero-icon" aria-hidden="true">{tone === 'ok' ? '✓' : tone === 'wait' ? '⏳' : '!'}</span>
+          <div className="mb-hero-body">
+            <h2 className="mb-hero-title">{title}</h2>
+            <p className="mb-hero-text">{text}</p>
+          </div>
+          {tone === 'due' && (
+            needPay.length === 1
+              ? <Link href={payHref(needPay[0])} className="btn btn-primary mb-hero-btn">Bayar sekarang</Link>
+              : <a href="#perlu-dibayar" className="btn btn-primary mb-hero-btn">Lihat daftar</a>
+          )}
+        </section>
+
+        <nav className="mb-quick" aria-label="Pintasan">
+          <Link href="/events" className="mb-quick-item"><span aria-hidden="true">📅</span> Acara terdekat{upcomingCount > 0 ? ` (${upcomingCount})` : ''}</Link>
+          <Link href="/panduan" className="mb-quick-item"><span aria-hidden="true">❓</span> Cara membayar</Link>
+        </nav>
+
+        {needPay.length > 0 && (
+          <section id="perlu-dibayar" className="mb-section">
+            <h2 className="mb-h2">Perlu dibayar <span className="mb-count">{needPay.length}</span></h2>
+            <ul className="mb-list">{needPay.map((u) => <UnitCard key={u.businessUnitId} u={u} kind="due" />)}</ul>
+          </section>
+        )}
+
+        {checking.length > 0 && (
+          <section className="mb-section">
+            <h2 className="mb-h2">Sedang dicek admin <span className="mb-count">{checking.length}</span></h2>
+            <ul className="mb-list">{checking.map((u) => <UnitCard key={u.businessUnitId} u={u} kind="wait" />)}</ul>
+          </section>
+        )}
+
+        {done.length > 0 && (
+          <details className="mb-section mb-details" open={needPay.length + checking.length === 0 || done.length <= 3}>
+            <summary className="mb-h2">Sudah lunas <span className="mb-count">{done.length}</span></summary>
+            <ul className="mb-list">{done.map((u) => <UnitCard key={u.businessUnitId} u={u} kind="done" />)}</ul>
+          </details>
+        )}
 
         {notifs && notifs.notifications.length > 0 && (
-          <section className="notif-panel" aria-label="Notifikasi">
+          <section className="notif-panel mb-section" aria-label="Notifikasi">
             <div className="row-between" style={{ marginBottom: 8 }}>
               <h2 className="notif-title">
                 Notifikasi {notifs.unread > 0 && <span className="notif-count">{notifs.unread} baru</span>}
@@ -124,50 +197,6 @@ export default function DashboardPage() {
           </section>
         )}
 
-        {units.some((u) => u.status !== 'lunas' && u.pendingAmount > 0) && (
-          <div className="alert alert-muted" style={{ marginBottom: 16 }}>
-            Bukti transfer kamu sudah kami terima dan sedang dicek admin. Status akan berubah jadi Lunas setelah diverifikasi.
-          </div>
-        )}
-
-        <div className="stat-grid">
-          <div className="stat-card">
-            <div className="stat-label">Jumlah badan usaha</div>
-            <div className="stat-value">{units.length}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Lunas</div>
-            <div className="stat-value success">{totalLunas}</div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-label">Kurang bayar</div>
-            <div className="stat-value danger">{totalKurang}</div>
-          </div>
-        </div>
-
-        <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>Status per badan usaha</h2>
-        <div className="list">
-          {units.map((u) => (
-            <div className="list-item" key={u.businessUnitId}>
-              <Link href={`/unit/${u.businessUnitId}`} style={{ flex: 1, minWidth: 0 }}>
-                <div className="list-item-title">{u.businessName}</div>
-                <div className="list-item-meta">{u.unitNumber || '-'} · {u.period}</div>
-                {u.status !== 'lunas' && u.pendingAmount === 0 && u.rejectedReason && (
-                  <div className="list-item-meta" style={{ color: 'var(--danger)' }}>Bukti ditolak: {u.rejectedReason}</div>
-                )}
-              </Link>
-              {u.status === 'lunas' ? (
-                <span className="badge badge-success">Lunas</span>
-              ) : u.pendingAmount > 0 ? (
-                <span className="badge badge-pending">Menunggu verifikasi</span>
-              ) : (
-                <Link href={`/pay/${u.businessUnitId}?periodId=${u.periodId}&amount=${u.shortfall}&name=${encodeURIComponent(u.businessName)}`}>
-                  <button className="btn btn-primary btn-sm">{u.rejectedReason ? 'Kirim ulang' : `Bayar Rp${u.shortfall.toLocaleString('id-ID')}`}</button>
-                </Link>
-              )}
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );
