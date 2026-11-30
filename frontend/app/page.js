@@ -62,6 +62,7 @@ export default function HomePage() {
   const [posts, setPosts] = useState([]);
   const [events, setEvents] = useState(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [notulensi, setNotulensi] = useState([]);
   useReveal();
 
   useEffect(() => {
@@ -70,6 +71,7 @@ export default function HomePage() {
     apiFetch('/gallery')
       .then((data) => setPosts((data.posts || []).filter((p) => p.cover_image_url).slice(0, 5)))
       .catch(() => {});
+    apiFetch('/events/notulensi/public').then((d) => setNotulensi((d.notulensi || []).slice(0, 3))).catch(() => {});
     if (logged) {
       apiFetch('/events/upcoming').then((d) => setEvents((d.events || []).slice(0, 3))).catch(() => setEvents([]));
     }
@@ -95,7 +97,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="hx-quick">
-            <Link href={loggedIn ? '/events' : '/login'} className="hx-quick-card q1"><Icon name="acara" /><b>Acara</b><span>Agenda dan tiket</span></Link>
+            <Link href={loggedIn ? '/events' : '/login'} className="hx-quick-card q1"><Icon name="acara" /><b>Acara</b><span>Agenda dan konfirmasi hadir</span></Link>
             <Link href="/galeri" className="hx-quick-card q2"><Icon name="galeri" /><b>Galeri</b><span>Dokumentasi kegiatan</span></Link>
             <Link href="/kontak" className="hx-quick-card q3"><Icon name="anggota" /><b>Sekretariat</b><span>Kontak dan alamat</span></Link>
           </div>
@@ -148,11 +150,26 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="hx-event-note hx-reveal">
-            <p>{loggedIn ? 'Belum ada acara terjadwal.' : 'Agenda, pendaftaran, dan tiket acara tersedia untuk anggota terdaftar.'}</p>
+            <p>{loggedIn ? 'Belum ada acara terjadwal.' : 'Agenda dan konfirmasi kehadiran acara tersedia untuk anggota terdaftar.'}</p>
             {!loggedIn && <Link href="/login"><button className="btn btn-primary">Masuk anggota</button></Link>}
           </div>
         )}
       </section>
+
+      {notulensi.length > 0 && (
+        <section className="hx-section">
+          <h2 className="hx-h2 hx-reveal">Notulensi terbaru</h2>
+          <div className="hx-events">
+            {notulensi.map((n) => (
+              <Link href="/notulensi" key={n.id} className="hx-event hx-reveal">
+                <b>{n.title}</b>
+                <span>{fmtDate(n.event_date)}</span>
+              </Link>
+            ))}
+          </div>
+          <p style={{ marginTop: 12 }}><Link href="/notulensi" className="text-secondary" style={{ fontWeight: 500 }}>Lihat semua notulensi →</Link></p>
+        </section>
+      )}
 
       <section className="home-band">
         <div className="home-band-inner">

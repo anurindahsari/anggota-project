@@ -34,9 +34,21 @@ app.use('/admin', adminRoutes);
 app.use('/uploads-api', uploadsRoutes);
 app.use('/gallery', galleryRoutes);
 app.use('/notifications', notificationsRoutes);
+// Folder notulensi tidak boleh dibuka langsung; hanya lewat /events/:id/notulensi/file.
+app.use('/uploads/notulensi', (req, res) => res.status(404).json({ error: 'Tidak ditemukan.' }));
 app.use('/uploads', express.static(process.env.UPLOAD_DIR || './uploads'));
 
 app.get('/', (req, res) => res.json({ status: 'ok' }));
+
+// Error dari upload (format salah, file terlalu besar) dibalas JSON yang bisa ditampilkan di layar,
+// bukan halaman HTML bawaan Express.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'Ukuran file terlalu besar.' });
+  if (err.name === 'MulterError' || /^Format /.test(err.message || '')) return res.status(400).json({ error: err.message });
+  console.error('[error]', err);
+  res.status(500).json({ error: 'Terjadi kesalahan di server, coba lagi.' });
+});
 
 const port = process.env.PORT || 4000;
 // Migrasi dijalankan dulu supaya kolom/tabel baru pasti ada sebelum request pertama masuk.

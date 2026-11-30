@@ -2,33 +2,28 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { apiFetch, getToken } from '../../../lib/api';
+import { apiFetch, apiUpload, openNotulensi } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
 
-function UploadNotulensi({ event, onDone }) {
+const fmt = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function UploadNotulensi({ event, onDone, onCancel }) {
   const [file, setFile] = useState(null);
+  const [isPublic, setIsPublic] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   async function handleUpload() {
     if (!file) return setError('Pilih file dulu.');
+    if (file.size > 10 * 1024 * 1024) return setError('Ukuran file maksimal 10 MB.');
     setUploading(true);
     setError('');
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/uploads-api/proof`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${getToken()}` },
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Upload gagal.');
-
+      const data = await apiUpload('/uploads-api/notulensi', file);
       await apiFetch(`/events/${event.id}/notulensi`, {
         method: 'PATCH',
-        body: JSON.stringify({ notulensiUrl: data.url }),
+        body: JSON.stringify({ notulensiUrl: data.url, isPublic }),
       });
       onDone();
     } catch (err) {
@@ -39,12 +34,28 @@ function UploadNotulensi({ event, onDone }) {
   }
 
   return (
-    <div style={{ marginTop: 8 }}>
-      <input type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files[0])} style={{ marginBottom: 8 }} />
-      {error && <div className="alert alert-danger" style={{ marginBottom: 8 }}>{error}</div>}
-      <button disabled={uploading} onClick={handleUpload} className="btn btn-primary btn-sm">
-        {uploading ? 'Mengunggah...' : (event.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi')}
-      </button>
+    <div className="adm-notulensi-form">
+      <div className="field" style={{ marginBottom: 10 }}>
+        <label className="label" htmlFor={`nt-${event.id}`}>File notulensi (PDF, Word, atau gambar, maks. 10 MB)</label>
+        <input
+          id={`nt-${event.id}`}
+          className="input"
+          type="file"
+          accept="application/pdf,.docx,image/jpeg,image/png,image/webp"
+          onChange={(e) => setFile(e.target.files[0] || null)}
+        />
+      </div>
+      <label className="gl-check">
+        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+        <span>Tampilkan ke publik (tanpa login). Kalau tidak dicentang, hanya anggota yang login yang bisa membuka.</span>
+      </label>
+      {error && <div className="alert alert-danger" role="alert" style={{ marginTop: 10 }}>{error}</div>}
+      <div className="adm-actions" style={{ marginTop: 10 }}>
+        <button disabled={uploading || !file} onClick={handleUpload} className="btn btn-primary btn-sm">
+          {uploading ? 'Mengunggah...' : (event.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi')}
+        </button>
+        <button disabled={uploading} onClick={onCancel} className="btn btn-secondary btn-sm">Batal</button>
+      </div>
     </div>
   );
 }
@@ -53,16 +64,40 @@ export default function KelolaAcaraPage() {
   const ready = useAuthGuard();
   const [events, setEvents] = useState(null);
   const [uploadingFor, setUploadingFor] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState('');
 
   async function load() {
-    const [up, past] = await Promise.all([apiFetch('/events/upcoming'), apiFetch('/events/past')]);
-    setEvents([...up.events, ...past.events]);
+    try {
+      const [up, past] = await Promise.all([apiFetch('/events/upcoming'), apiFetch('/events/past')]);
+      setEvents([...up.events, ...past.events]);
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   useEffect(() => {
     if (!ready) return;
     load();
   }, [ready]);
+
+  async function toggleVisibility(e) {
+    setBusyId(e.id);
+    setError('');
+    try {
+      await apiFetch(`/events/${e.id}/notulensi`, { method: 'PATCH', body: JSON.stringify({ isPublic: !e.notulensi_is_public }) });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function view(e) {
+    setError('');
+    try { await openNotulensi(e.id); } catch (err) { setError(err.message); }
+  }
 
   if (!ready) return null;
 
@@ -76,24 +111,48 @@ export default function KelolaAcaraPage() {
       </div>
       <div className="page-wide">
         <h1 className="page-title">Kelola acara</h1>
-        <p className="page-subtitle">Upload notulensi untuk tiap acara.</p>
+        <p className="page-subtitle">
+          Upload notulensi tiap acara dan pilih siapa yang boleh membacanya: <strong>Publik</strong> (semua orang, tanpa login)
+          atau <strong>Hanya anggota</strong> (harus login).
+        </p>
 
-        {!events && <div className="text-muted">Memuat...</div>}
+        {error && <div className="alert alert-danger" role="alert">{error}</div>}
+        {!events && !error && <div className="text-muted">Memuat...</div>}
+        {events && events.length === 0 && <div className="card text-muted">Belum ada acara.</div>}
 
         <div className="stack">
           {events && events.map((e) => (
             <div className="card" key={e.id}>
-              <div style={{ fontWeight: 600, marginBottom: 2 }}>{e.title}</div>
-              <div className="text-secondary" style={{ fontSize: 13, marginBottom: 8 }}>
-                {new Date(e.event_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-                {e.notulensi_url && ' · Notulensi sudah ada'}
+              <div className="row-between" style={{ alignItems: 'flex-start', gap: 12, marginBottom: 8 }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, marginBottom: 2 }}>{e.title}</div>
+                  <div className="text-secondary" style={{ fontSize: 13 }}>{fmt(e.event_date)}{e.location ? ` · ${e.location}` : ''}</div>
+                </div>
+                {e.notulensi_url ? (
+                  <span className={`badge ${e.notulensi_is_public ? 'badge-success' : 'badge-pending'}`}>
+                    {e.notulensi_is_public ? 'Publik' : 'Hanya anggota'}
+                  </span>
+                ) : (
+                  <span className="badge" style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>Belum ada notulensi</span>
+                )}
               </div>
+
               {uploadingFor === e.id ? (
-                <UploadNotulensi event={e} onDone={() => { setUploadingFor(null); load(); }} />
+                <UploadNotulensi event={e} onDone={() => { setUploadingFor(null); load(); }} onCancel={() => setUploadingFor(null)} />
               ) : (
-                <button onClick={() => setUploadingFor(e.id)} className="btn btn-secondary btn-sm">
-                  {e.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi'}
-                </button>
+                <div className="adm-actions">
+                  <button onClick={() => setUploadingFor(e.id)} className="btn btn-secondary btn-sm">
+                    {e.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi'}
+                  </button>
+                  {e.notulensi_url && (
+                    <>
+                      <button onClick={() => view(e)} className="btn btn-secondary btn-sm">Lihat</button>
+                      <button disabled={busyId === e.id} onClick={() => toggleVisibility(e)} className="btn btn-secondary btn-sm">
+                        {busyId === e.id ? 'Memproses...' : (e.notulensi_is_public ? 'Jadikan hanya anggota' : 'Jadikan publik')}
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </div>
           ))}

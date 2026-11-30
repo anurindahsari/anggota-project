@@ -154,6 +154,12 @@ export default function AdminDashboardPage() {
               <div className="text-secondary" style={{ fontSize: 13 }}>Buat acara baru untuk anggota</div>
             </div>
           </Link>
+          <Link href="/admin/acara">
+            <div className="card" style={{ cursor: 'pointer' }}>
+              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Kelola acara dan notulensi</div>
+              <div className="text-secondary" style={{ fontSize: 13 }}>Upload notulensi, atur publik atau hanya anggota</div>
+            </div>
+          </Link>
           <Link href="/galeri/tambah">
             <div className="card" style={{ cursor: 'pointer' }}>
               <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Tambah postingan Galeri</div>

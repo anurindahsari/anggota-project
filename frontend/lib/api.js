@@ -77,3 +77,28 @@ export async function apiUpload(path, file) {
   if (!res.ok) throw new Error(data.error || 'Upload gagal.');
   return data;
 }
+
+// Alamat berkas notulensi. Untuk notulensi PUBLIK, alamat ini bisa dibuka langsung (tautan biasa).
+export function notulensiFileUrl(eventId) {
+  return `${API_URL}/events/${eventId}/notulensi/file`;
+}
+
+// Membuka notulensi PRIVAT: tautan biasa tidak membawa tanda login, jadi berkas diambil dengan header
+// lalu dibuka dari memori browser. Tab dibuka lebih dulu (saat klik) agar tidak diblokir pop-up.
+export async function openNotulensi(eventId) {
+  const tab = window.open('', '_blank');
+  try {
+    const token = getToken();
+    const res = await fetch(notulensiFileUrl(eventId), { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || 'Notulensi tidak bisa dibuka.');
+    }
+    const url = URL.createObjectURL(await res.blob());
+    if (tab) tab.location.href = url;
+    else window.location.href = url;
+  } catch (err) {
+    if (tab) tab.close();
+    throw err;
+  }
+}

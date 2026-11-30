@@ -30,11 +30,11 @@ export default function PanduanPage() {
           diverifikasi oleh admin).
         </p>
 
-        <h2>Bagaimana cara daftar acara?</h2>
+        <h2>Bagaimana cara konfirmasi hadir di acara?</h2>
         <p>
-          Buka menu Acara, pilih acara yang mau diikuti, lalu klik Daftar. Catatan penting:
-          semua unit usaha kamu harus lunas iuran dulu sebelum bisa mendapatkan tiket QR
-          untuk acara tersebut.
+          Buka menu Acara, pilih acara yang mau diikuti, lalu klik Konfirmasi hadir. Catatan penting:
+          semua unit usaha kamu harus lunas iuran dulu sebelum bisa konfirmasi kehadiran dan
+          mendapatkan QR kehadiran untuk acara tersebut.
         </p>
 
         <h2>Bagaimana cara ganti nomor WhatsApp?</h2>

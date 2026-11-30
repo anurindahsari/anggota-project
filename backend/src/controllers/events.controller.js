@@ -1,11 +1,16 @@
 import { query } from '../config/db.js';
 import QRCode from 'qrcode';
 import { randomUUID } from 'crypto';
+import path from 'path';
+import fs from 'fs';
+import jwt from 'jsonwebtoken';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // GET /events/upcoming
 export async function listUpcomingEvents(req, res) {
   const { rows } = await query(
-    `SELECT e.id, e.title, e.event_date, e.location, e.requires_paid_membership, e.notulensi_url, e.notulensi_uploaded_at,
+    `SELECT e.id, e.title, e.event_date, e.location, e.requires_paid_membership, e.notulensi_url, e.notulensi_uploaded_at, e.notulensi_is_public,
             (nr.owner_id IS NOT NULL) AS notulensi_read
      FROM events e
      LEFT JOIN notulensi_reads nr ON nr.event_id = e.id AND nr.owner_id = $1
@@ -18,7 +23,7 @@ export async function listUpcomingEvents(req, res) {
 // GET /events/past
 export async function listPastEvents(req, res) {
   const { rows } = await query(
-    `SELECT e.id, e.title, e.event_date, e.location, e.notulensi_url, e.notulensi_uploaded_at,
+    `SELECT e.id, e.title, e.event_date, e.location, e.notulensi_url, e.notulensi_uploaded_at, e.notulensi_is_public,
             (nr.owner_id IS NOT NULL) AS notulensi_read
      FROM events e
      LEFT JOIN notulensi_reads nr ON nr.event_id = e.id AND nr.owner_id = $1
@@ -39,17 +44,86 @@ export async function markNotulensiRead(req, res) {
   res.json({ message: 'Ditandai sudah dibaca.' });
 }
 
-// PATCH /events/:id/notulensi  (admin only)  { notulensiUrl }
+// PATCH /events/:id/notulensi  (admin)  { notulensiUrl?, isPublic? }
+// - notulensiUrl: berkas baru dari POST /uploads-api/notulensi (boleh disertai isPublic)
+// - isPublic saja: ganti status publik/privat berkas yang sudah ada
 export async function updateEventNotulensi(req, res) {
   const { id } = req.params;
-  const { notulensiUrl } = req.body;
-  if (!notulensiUrl) return res.status(400).json({ error: 'File notulensi wajib diupload.' });
+  if (!UUID_RE.test(id)) return res.status(400).json({ error: 'ID acara tidak valid.' });
+  const { notulensiUrl, isPublic } = req.body || {};
 
-  await query(
-    `UPDATE events SET notulensi_url = $1, notulensi_uploaded_at = now() WHERE id = $2`,
-    [notulensiUrl, id]
+  if (notulensiUrl !== undefined) {
+    if (!/^\/uploads\/(notulensi\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/.test(notulensiUrl) || notulensiUrl.includes('..')) {
+      return res.status(400).json({ error: 'File notulensi tidak valid, upload ulang.' });
+    }
+    const { rowCount } = await query(
+      `UPDATE events
+       SET notulensi_url = $1, notulensi_uploaded_at = now(),
+           notulensi_is_public = COALESCE($3::boolean, false)
+       WHERE id = $2`,
+      [notulensiUrl, id, typeof isPublic === 'boolean' ? isPublic : null]
+    );
+    if (rowCount === 0) return res.status(404).json({ error: 'Acara tidak ditemukan.' });
+    return res.json({ message: 'Notulensi berhasil diupload.' });
+  }
+
+  if (typeof isPublic === 'boolean') {
+    const { rowCount } = await query(
+      `UPDATE events SET notulensi_is_public = $1 WHERE id = $2 AND notulensi_url IS NOT NULL`,
+      [isPublic, id]
+    );
+    if (rowCount === 0) return res.status(404).json({ error: 'Acara belum punya notulensi.' });
+    return res.json({ message: isPublic ? 'Notulensi sekarang publik.' : 'Notulensi sekarang hanya untuk anggota.' });
+  }
+
+  return res.status(400).json({ error: 'File notulensi atau status publik wajib diisi.' });
+}
+
+// GET /events/notulensi/public  (tanpa login) - hanya notulensi yang ditandai publik
+export async function listPublicNotulensi(req, res) {
+  const { rows } = await query(
+    `SELECT id, title, event_date, location, notulensi_uploaded_at
+     FROM events
+     WHERE notulensi_url IS NOT NULL AND notulensi_is_public = true
+     ORDER BY event_date DESC`
   );
-  res.json({ message: 'Notulensi berhasil diupload.' });
+  res.json({ notulensi: rows });
+}
+
+// GET /events/:id/notulensi/file
+// Publik: siapa saja boleh. Privat: harus login (anggota). Berkas di folder terlindung hanya keluar lewat sini.
+export async function getNotulensiFile(req, res) {
+  const { id } = req.params;
+  if (!UUID_RE.test(id)) return res.status(400).json({ error: 'ID acara tidak valid.' });
+
+  const { rows } = await query(
+    `SELECT notulensi_url, notulensi_is_public FROM events WHERE id = $1`,
+    [id]
+  );
+  const ev = rows[0];
+  if (!ev || !ev.notulensi_url) return res.status(404).json({ error: 'Notulensi tidak ditemukan.' });
+
+  if (!ev.notulensi_is_public) {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+    try {
+      jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ error: 'Notulensi ini hanya untuk anggota. Silakan login dulu.' });
+    }
+  }
+
+  const uploadDir = path.resolve(process.env.UPLOAD_DIR || './uploads');
+  const name = path.basename(ev.notulensi_url);
+  const protectedPath = path.join(uploadDir, 'notulensi', name);
+  const legacyPath = path.join(uploadDir, name); // berkas lama (sebelum folder terlindung)
+  const filePath = ev.notulensi_url.startsWith('/uploads/notulensi/') ? protectedPath : legacyPath;
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).json({ error: 'Berkas notulensi tidak ada di server. Hubungi admin untuk upload ulang.' });
+  }
+  res.setHeader('Cache-Control', ev.notulensi_is_public ? 'public, max-age=300' : 'private, no-store');
+  res.sendFile(filePath);
 }
 
 // GET /events/public/:id  (tanpa requireAuth - buat halaman promosi yang bisa dishare ke luar)

@@ -10,12 +10,15 @@ import {
   createEventAdmin,
   updateEventNotulensi,
   markNotulensiRead,
+  listPublicNotulensi,
+  getNotulensiFile,
 } from '../controllers/events.controller.js';
 
 const router = Router();
 router.get('/upcoming', requireAuth, listUpcomingEvents); // privat - anggota saja
 router.get('/past', requireAuth, listPastEvents);
-router.post('/:id/notulensi/read', requireAuth, markNotulensiRead);
+router.get('/notulensi/public', listPublicNotulensi); // tanpa login: hanya notulensi yang ditandai publik
+router.get('/:id/notulensi/file', getNotulensiFile); // cek publik/privat di dalam handler
 router.post('/:id/notulensi/read', requireAuth, markNotulensiRead);
 router.patch('/:id/notulensi', requireAuth, requireAdmin, updateEventNotulensi);
 router.post('/', requireAuth, requireAdmin, createEventAdmin);

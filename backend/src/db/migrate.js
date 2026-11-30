@@ -21,6 +21,9 @@ const STEPS = [
      ON payments (business_unit_id, period_id)
      WHERE status IN ('awaiting','pending')`,
 
+  // --- Notulensi: publik (semua orang) atau privat (hanya anggota yang login) ---
+  `ALTER TABLE events ADD COLUMN IF NOT EXISTS notulensi_is_public BOOLEAN NOT NULL DEFAULT false`,
+
   // --- Notifikasi di dashboard ---
   `CREATE TABLE IF NOT EXISTS notifications (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

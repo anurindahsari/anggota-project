@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { apiFetch } from '../../../lib/api';
+import { apiFetch, openNotulensi } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
 
@@ -15,6 +15,8 @@ export default function EventDetailPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [event, setEvent] = useState(null);
+  const [opening, setOpening] = useState(false);
+  const [noteError, setNoteError] = useState('');
 
   useEffect(() => {
     apiFetch('/events/upcoming').then((data) => {
@@ -39,6 +41,20 @@ export default function EventDetailPage() {
     }
   }
 
+  async function handleOpenNotulensi() {
+    setNoteError('');
+    setOpening(true);
+    try {
+      await openNotulensi(id);
+      apiFetch(`/events/${id}/notulensi/read`, { method: 'POST' }).catch(() => {});
+      setEvent((ev) => ev && { ...ev, notulensi_read: true });
+    } catch (err) {
+      setNoteError(err.message);
+    } finally {
+      setOpening(false);
+    }
+  }
+
   if (!ready) return null;
 
   return (
@@ -50,12 +66,15 @@ export default function EventDetailPage() {
         </Link>
       </div>
       <div className="page">
-      <h1 className="page-title">Daftar event</h1>
-      <p className="page-subtitle">Semua unit usaha kamu harus lunas dulu untuk mendapat tiket.</p>
+      <h1 className="page-title">{event?.title || 'Konfirmasi kehadiran'}</h1>
+      <p className="page-subtitle">
+        {event ? `${new Date(event.event_date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}${event.location ? ` · ${event.location}` : ''}. ` : ''}
+        Semua unit usaha kamu harus lunas iuran dulu untuk bisa konfirmasi kehadiran.
+      </p>
 
       {!qrImage && !unpaidUnits && (
         <button disabled={loading} onClick={handleRegister} className="btn btn-primary btn-full">
-          {loading ? 'Memproses...' : 'Daftar sekarang'}
+          {loading ? 'Memproses...' : 'Konfirmasi hadir'}
         </button>
       )}
 
@@ -63,14 +82,32 @@ export default function EventDetailPage() {
 
       {qrImage && (
         <div className="card text-center">
-          <p className="text-secondary" style={{ marginBottom: 14, fontSize: 13.5 }}>Berhasil daftar, ini tiket kamu</p>
-          <img src={qrImage} alt="QR tiket event" style={{ width: 180, height: 180, borderRadius: 12 }} />
+          <p className="text-secondary" style={{ marginBottom: 14, fontSize: 13.5 }}>Kehadiran terkonfirmasi. Tunjukkan QR kehadiran ini kepada panitia saat tiba di acara.</p>
+          <img src={qrImage} alt="QR kehadiran acara" style={{ width: 180, height: 180, borderRadius: 12 }} />
+        </div>
+      )}
+
+      {event?.notulensi_url && (
+        <div className="card mt-24">
+          <div className="row-between" style={{ gap: 12, alignItems: 'center' }}>
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 2 }}>Notulensi</div>
+              <div className="text-secondary" style={{ fontSize: 13 }}>
+                {event.notulensi_is_public ? 'Terbuka untuk umum' : 'Khusus anggota'}
+                {event.notulensi_read ? ' · sudah kamu baca' : ''}
+              </div>
+            </div>
+            <button disabled={opening} onClick={handleOpenNotulensi} className="btn btn-primary btn-sm">
+              {opening ? 'Membuka...' : 'Buka notulensi'}
+            </button>
+          </div>
+          {noteError && <div className="alert alert-danger" role="alert" style={{ marginTop: 10, marginBottom: 0 }}>{noteError}</div>}
         </div>
       )}
 
       {unpaidUnits && (
         <div className="mt-24">
-          <div className="alert alert-danger">Masih ada unit usaha yang belum lunas iuran. Lunasi dulu sebelum bisa daftar.</div>
+          <div className="alert alert-danger">Masih ada unit usaha yang belum lunas iuran. Lunasi dulu sebelum bisa konfirmasi kehadiran.</div>
           <div className="list">
             {unpaidUnits.map((u, i) => (
               <div className="list-item" key={i}>
