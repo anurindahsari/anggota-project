@@ -8,6 +8,9 @@ import {
   updateOwnerAdmin,
   updateBusinessUnitAdmin,
   getBusinessUnitBreakdown,
+  createOwnerAdmin,
+  createUnitAdmin,
+  resetOwnerPassword,
 } from '../controllers/admin.controller.js';
 import { getPaymentStats, listPaymentUnits, exportPaymentUnits, remindUnpaid } from '../controllers/paystats.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
@@ -24,6 +27,9 @@ router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
 router.get('/business-units/breakdown', requireAuth, requireAdmin, getBusinessUnitBreakdown);
 router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);
 router.get('/owners', requireAuth, requireAdmin, listOwnersAdmin);
+router.post('/owners', requireAuth, requireAdmin, createOwnerAdmin);
+router.post('/owners/:id/units', requireAuth, requireAdmin, createUnitAdmin);
+router.post('/owners/:id/reset-password', requireAuth, requireAdmin, resetOwnerPassword);
 router.patch('/owners/:id', requireAuth, requireAdmin, updateOwnerAdmin);
 router.patch('/business-units/:id', requireAuth, requireAdmin, updateBusinessUnitAdmin);
 

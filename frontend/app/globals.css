@@ -1370,3 +1370,7 @@ label.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44p
   .ps-unit-amt { justify-items: start; grid-auto-flow: column; align-items: center; }
 }
 @media (prefers-reduced-motion: reduce) { .ps-rows { transition: none; } }
+
+/* ===== v15: password sementara ===== */
+.tp-box { display: grid; gap: 6px; padding: 12px; background: #fff; border: 1px dashed #D9B45B; border-radius: 12px; }
+.tp-code { font: 700 20px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; color: #10131F; user-select: all; overflow-wrap: anywhere; }

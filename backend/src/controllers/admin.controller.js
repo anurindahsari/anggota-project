@@ -1,4 +1,8 @@
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
+import { normalizePhone } from '../utils/phone.js';
+import { sendWhatsApp } from '../services/wa.service.js';
 
 // Catat ke riwayat hanya kolom yang benar-benar berubah. Gagal mencatat tidak boleh menggagalkan penyimpanan.
 async function logDiff(actorId, action, entity, entityId, unitId, before, patch) {
@@ -128,7 +132,7 @@ export async function listOwnersAdmin(req, res) {
   }
 
   const { rows } = await query(
-    `SELECT o.id, o.full_name, o.phone, o.role, o.status,
+    `SELECT o.id, o.full_name, o.phone, o.role, o.status, (o.password_hash IS NOT NULL) AS has_password, o.must_change_password,
        COALESCE(
          json_agg(
            json_build_object(
@@ -209,4 +213,94 @@ export async function getBusinessUnitBreakdown(req, res) {
     ORDER BY business_type, total DESC
   `);
   res.json({ breakdown: rows });
+}
+
+// ---------------------------------------------------------------------------
+// Tambah anggota/unit dari web dan buat password sementara.
+// ---------------------------------------------------------------------------
+async function audit(actorId, action, entity, entityId, unitId, newValue) {
+  try {
+    await query(
+      `INSERT INTO audit_logs (actor_id, action, entity, entity_id, unit_id, new_value) VALUES ($1,$2,$3,$4,$5,$6)`,
+      [actorId, action, entity, entityId, unitId || null, newValue ? JSON.stringify(newValue) : null]
+    );
+  } catch (e) { console.error('[riwayat] gagal mencatat:', e.message); }
+}
+
+// 12 karakter acak yang aman, tanpa huruf/angka yang mirip (0/O, 1/l/I) supaya mudah dibaca lewat WhatsApp.
+const PW_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+function tempPassword() {
+  let out = '';
+  for (let i = 0; i < 12; i++) out += PW_CHARS[crypto.randomInt(PW_CHARS.length)];
+  return out;
+}
+const loginUrl = () => (process.env.APP_URL || 'https://www.hiswanamigassby.com').replace(/\/$/, '') + '/login';
+
+async function setTempPassword(ownerId) {
+  const pw = tempPassword();
+  const hash = await bcrypt.hash(pw, 10);
+  await query('UPDATE owners SET password_hash = $1, must_change_password = true, updated_at = now() WHERE id = $2', [hash, ownerId]);
+  return pw;
+}
+async function sendCredentials(owner, pw, firstTime) {
+  const intro = firstTime ? 'akun portal anggota Hiswana Migas DPC Surabaya Anda sudah dibuat.' : 'password portal anggota Hiswana Migas DPC Surabaya Anda sudah direset.';
+  const msg = `Yth. Bapak/Ibu ${owner.full_name},\n\n${intro}\n\nNomor masuk: ${owner.phone}\nPassword sementara: ${pw}\n\nBuka ${loginUrl()} lalu masuk. Anda akan diminta membuat password baru sendiri. Jangan bagikan password sementara ini ke siapa pun.`;
+  return sendWhatsApp(owner.phone, msg);
+}
+
+// POST /admin/owners { fullName, phone, sendWhatsApp }
+export async function createOwnerAdmin(req, res) {
+  const fullName = String(req.body.fullName || '').trim();
+  const phone = normalizePhone(req.body.phone);
+  if (fullName.length < 2) return res.status(400).json({ error: 'Nama pemilik wajib diisi.' });
+  if (!phone) return res.status(400).json({ error: 'Nomor WhatsApp belum benar. Contoh: 0812 3456 7890.' });
+  const dup = (await query('SELECT full_name FROM owners WHERE phone = $1', [phone])).rows[0];
+  if (dup) return res.status(409).json({ error: `Nomor ini sudah terdaftar atas nama ${dup.full_name}.` });
+
+  const { rows } = await query(
+    `INSERT INTO owners (full_name, phone, role, status) VALUES ($1,$2,'owner','active') RETURNING id, full_name, phone`,
+    [fullName, phone]
+  );
+  const owner = rows[0];
+  const pw = await setTempPassword(owner.id);
+  await audit(req.ownerId, 'owner_created', 'owners', owner.id, null, { full_name: fullName, phone });
+  const waSent = req.body.sendWhatsApp ? await sendCredentials(owner, pw, true) : null;
+  res.status(201).json({ owner, tempPassword: pw, waSent, message: 'Pemilik ditambahkan.' });
+}
+
+// POST /admin/owners/:id/units { businessName, businessType, unitNumber, address, city, contactEmail }
+export async function createUnitAdmin(req, res) {
+  const { id } = req.params;
+  const b = req.body;
+  const businessName = String(b.businessName || '').trim();
+  const businessType = String(b.businessType || '').trim();
+  if (!businessName) return res.status(400).json({ error: 'Nama usaha wajib diisi.' });
+  if (!businessType) return res.status(400).json({ error: 'Bidang usaha wajib diisi.' });
+  const o = (await query('SELECT id FROM owners WHERE id = $1', [id])).rows[0];
+  if (!o) return res.status(404).json({ error: 'Pemilik tidak ditemukan.' });
+  const unitNumber = String(b.unitNumber || '').trim() || null;
+  const address = String(b.address || '').trim() || null;
+  const issues = [];
+  if (!unitNumber) issues.push('missing_unit_number');
+  if (!address) issues.push('missing_address');
+  const { rows } = await query(
+    `INSERT INTO business_units (owner_id, business_name, business_type, unit_number, address, city, contact_email, data_issues)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
+    [id, businessName, businessType, unitNumber, address, String(b.city || '').trim() || null, String(b.contactEmail || '').trim() || null, issues]
+  );
+  await audit(req.ownerId, 'unit_created', 'business_units', rows[0].id, rows[0].id, { business_name: businessName, business_type: businessType, unit_number: unitNumber });
+  res.status(201).json({ id: rows[0].id, message: 'Unit usaha ditambahkan.' });
+}
+
+// POST /admin/owners/:id/reset-password { sendWhatsApp }
+export async function resetOwnerPassword(req, res) {
+  const { id } = req.params;
+  const owner = (await query('SELECT id, full_name, phone, role FROM owners WHERE id = $1', [id])).rows[0];
+  if (!owner) return res.status(404).json({ error: 'Pemilik tidak ditemukan.' });
+  if (owner.role === 'admin') return res.status(403).json({ error: 'Password admin tidak bisa direset dari sini. Admin mengganti passwordnya sendiri di menu profil.' });
+  if (!owner.phone) return res.status(400).json({ error: 'Pemilik ini belum punya nomor WhatsApp. Isi nomornya dulu.' });
+  const pw = await setTempPassword(owner.id);
+  await audit(req.ownerId, 'password_reset', 'owners', owner.id, null, { by_admin: true });
+  const waSent = req.body.sendWhatsApp ? await sendCredentials(owner, pw, false) : null;
+  res.json({ tempPassword: pw, waSent, message: 'Password sementara dibuat. Pemilik wajib menggantinya saat masuk.' });
 }
