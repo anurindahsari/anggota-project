@@ -17,7 +17,8 @@ const when = (d) =>
   d ? new Date(d).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) : '';
 
 function Proof({ url }) {
-  if (!url) return <div className="text-muted" style={{ fontSize: 13 }}>Tidak ada bukti terlampir.</div>;
+  const [failed, setFailed] = useState(false);
+  if (!url) return <div className="proof-fallback"><b>Tidak ada bukti terlampir.</b><span>Minta pemilik mengunggah ulang bukti transfernya.</span></div>;
   if (/\.pdf$/i.test(url)) {
     return (
       <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
@@ -25,9 +26,18 @@ function Proof({ url }) {
       </a>
     );
   }
+  if (failed) {
+    return (
+      <div className="proof-fallback" role="alert">
+        <b>Gambar bukti tidak bisa dimuat.</b>
+        <span>Berkasnya mungkin hilang dari penyimpanan. Coba buka langsung, atau tolak dan minta pemilik mengunggah ulang.</span>
+        <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">Coba buka berkas</a>
+      </div>
+    );
+  }
   return (
-    <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" title="Buka ukuran penuh">
-      <img src={fileUrl(url)} alt="Bukti transfer" className="adm-proof" loading="lazy" />
+    <a href={fileUrl(url)} target="_blank" rel="noopener noreferrer" title="Buka ukuran penuh" aria-label="Buka bukti transfer ukuran penuh">
+      <img src={fileUrl(url)} alt="Bukti transfer" className="adm-proof" loading="lazy" onError={() => setFailed(true)} />
     </a>
   );
 }
@@ -99,11 +109,9 @@ export default function ApprovePembayaranPage() {
     <div>
       <PublicNav />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 0' }}>
-        <Link href="/admin" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard Admin
-        </Link>
+        <Link href="/admin" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard Admin</Link>
       </div>
-      <div className="page-wide">
+      <div className="page-wide pgx">
         <h1 className="page-title">Verifikasi pembayaran</h1>
         <p className="page-subtitle">
           Cocokkan <strong>total transfer</strong> tiap pengajuan dengan mutasi rekening, lalu setujui atau tolak.

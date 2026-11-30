@@ -24,7 +24,7 @@ router.patch('/:id/notulensi', requireAuth, requireAdmin, updateEventNotulensi);
 router.post('/', requireAuth, requireAdmin, createEventAdmin);
 router.get('/public/:id', getPublicEvent); // tanpa requireAuth, sengaja bisa diakses siapa saja
 router.post('/:id/register', requireAuth, registerForEvent);
-router.post('/checkin', requireAuth, checkinByQr);
+router.post('/checkin', requireAuth, requireAdmin, checkinByQr);
 router.post('/:id/feedback', requireAuth, submitFeedback);
 
 export default router;

@@ -21,7 +21,10 @@ function EventCard({ e }) {
           {d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
           {e.location ? ` · ${e.location}` : ''}
         </div>
-        {e.notulensi_url && !e.notulensi_read && <span className="badge badge-success">Notulensi belum dibaca</span>}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+          {e.registered && <span className="pill ok">Sudah terdaftar</span>}
+          {e.notulensi_url && !e.notulensi_read && <span className="pill warn">Notulensi belum dibaca</span>}
+        </div>
       </div>
       <span className="ev-go" aria-hidden="true">→</span>
     </Link>

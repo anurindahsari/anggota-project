@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { apiFetch } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
+import { formatPhone, statusLabel } from '../../../lib/format';
 
 export default function UnitDetailPage() {
   const ready = useAuthGuard();
@@ -54,61 +55,64 @@ export default function UnitDetailPage() {
     <div>
       <PublicNav />
       <div className="page pgx">
-        <Link href="/dashboard" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard
-        </Link>
+        <Link href="/dashboard" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard</Link>
 
-        {error && <div className="alert alert-danger mt-24">{error}</div>}
+        <div aria-live="polite">
+          {message && <div className="alert alert-success mt-24" role="status">{message}</div>}
+          {error && <div className="alert alert-danger mt-24" role="alert">{error}</div>}
+        </div>
         {!unit && !error && <div className="text-muted mt-24">Memuat...</div>}
 
         {unit && (
           <>
             <h1 className="page-title" style={{ marginTop: 16 }}>{unit.business_name}</h1>
-            <p className="page-subtitle">{unit.business_type}{unit.unit_number ? ` · ${unit.unit_number}` : ''}</p>
+            <p className="page-subtitle">{[unit.business_type, unit.unit_number ? `No. ${unit.unit_number}` : null].filter(Boolean).join(' · ')}</p>
 
             <div className="card" style={{ marginBottom: 16 }}>
-              <p style={{ fontSize: 14, marginBottom: 10 }}>
-                <strong>Total dibayar:</strong> Rp{Number(unit.total_dibayar).toLocaleString('id-ID')}
-              </p>
-              <p style={{ fontSize: 14, marginBottom: 0 }}>
-                <strong>Status:</strong> {unit.status}
-              </p>
+              <dl className="kv">
+                <dt>Total dibayar</dt><dd>Rp{Number(unit.total_dibayar).toLocaleString('id-ID')}</dd>
+                <dt>Status unit</dt><dd><span className={`pill ${unit.status === 'active' ? 'ok' : 'mute'}`}>{statusLabel(unit.status)}</span></dd>
+              </dl>
+              <Link href="/dashboard" className="btn btn-secondary btn-sm" style={{ marginTop: 14 }}>Lihat tagihan iuran</Link>
             </div>
 
             <div className="card">
+              <h2 className="pf-h">Data usaha</h2>
               {!editing ? (
                 <>
-                  <p style={{ fontSize: 14, marginBottom: 8 }}><strong>Alamat:</strong> {unit.address || '(belum diisi)'}</p>
-                  <p style={{ fontSize: 14, marginBottom: 8 }}><strong>Kota/Kabupaten:</strong> {unit.city || '(belum diisi)'}</p>
-                  <p style={{ fontSize: 14, marginBottom: 8 }}><strong>Email:</strong> {unit.contact_email || '(belum diisi)'}</p>
-                  <p style={{ fontSize: 14, marginBottom: 14 }}><strong>No WhatsApp Aktif:</strong> {unit.active_whatsapp || '(belum diisi)'}</p>
+                  <dl className="kv" style={{ marginBottom: 16 }}>
+                    <dt>Alamat</dt><dd className={unit.address ? '' : 'empty'}>{unit.address || 'Belum diisi'}</dd>
+                    <dt>Kota/Kabupaten</dt><dd className={unit.city ? '' : 'empty'}>{unit.city || 'Belum diisi'}</dd>
+                    <dt>Email</dt><dd className={unit.contact_email ? '' : 'empty'}>{unit.contact_email || 'Belum diisi'}</dd>
+                    <dt>WhatsApp aktif</dt><dd className={unit.active_whatsapp ? '' : 'empty'}>{formatPhone(unit.active_whatsapp) || 'Belum diisi'}</dd>
+                  </dl>
                   <button onClick={() => setEditing(true)} className="btn btn-secondary btn-sm">Ubah data</button>
                 </>
               ) : (
                 <form onSubmit={handleSave}>
                   <div className="field" style={{ marginBottom: 10 }}>
                     <label className="label" htmlFor="address">Alamat</label>
-                    <input id="address" className="input" type="text" value={address} onChange={(e) => setAddress(e.target.value)} />
+                    <input id="address" className="input" type="text" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} />
                   </div>
                   <div className="field" style={{ marginBottom: 10 }}>
                     <label className="label" htmlFor="city">Kota/Kabupaten</label>
-                    <input id="city" className="input" type="text" value={city} onChange={(e) => setCity(e.target.value)} />
+                    <input id="city" className="input" type="text" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} />
                   </div>
                   <div className="field" style={{ marginBottom: 10 }}>
                     <label className="label" htmlFor="contactEmail">Email</label>
-                    <input id="contactEmail" className="input" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
+                    <input id="contactEmail" className="input" type="email" autoComplete="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
                   </div>
                   <div className="field" style={{ marginBottom: 14 }}>
-                    <label className="label" htmlFor="activeWhatsapp">No WhatsApp Aktif</label>
-                    <input id="activeWhatsapp" className="input" type="text" placeholder="0812xxxxxxx" value={activeWhatsapp} onChange={(e) => setActiveWhatsapp(e.target.value)} />
+                    <label className="label" htmlFor="activeWhatsapp">WhatsApp aktif</label>
+                    <input id="activeWhatsapp" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="Contoh: 0812 3456 7890" value={activeWhatsapp} onChange={(e) => setActiveWhatsapp(e.target.value)} />
                   </div>
-                  <button type="submit" className="btn btn-primary btn-sm" style={{ marginRight: 8 }}>Simpan</button>
-                  <button type="button" onClick={() => setEditing(false)} className="btn btn-secondary btn-sm">Batal</button>
+                  <div className="row">
+                    <button type="submit" className="btn btn-primary btn-sm">Simpan</button>
+                    <button type="button" onClick={() => setEditing(false)} className="btn btn-secondary btn-sm">Batal</button>
+                  </div>
                 </form>
               )}
             </div>
-
-            {message && <div className="alert alert-success mt-24">{message}</div>}
           </>
         )}
       </div>

@@ -14,6 +14,7 @@ export default function GantiPasswordPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [show, setShow] = useState(false);
 
   async function submit(e) {
     e.preventDefault();
@@ -40,23 +41,24 @@ export default function GantiPasswordPage() {
   return (
     <div>
       <PublicNav />
-      <div className="page">
+      <div className="page pgx">
         <h1 className="page-title">Buat password baru</h1>
-        <p className="page-subtitle">Demi keamanan akun, ganti password sementara dengan password pilihan kamu sendiri. Setelah ini kamu bisa memakai portal seperti biasa.</p>
+        <p className="page-subtitle">Demi keamanan akun, ganti password sementara dengan password pilihanmu sendiri. Setelah ini kamu bisa memakai portal seperti biasa.</p>
         <form onSubmit={submit}>
           <div className="field">
             <label className="label" htmlFor="cur">Password sementara</label>
-            <input id="cur" className="input" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <input id="cur" className="input" type={show ? 'text' : 'password'} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
           </div>
           <div className="field">
             <label className="label" htmlFor="new">Password baru (minimal 6 karakter)</label>
-            <input id="new" className="input" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+            <input id="new" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
           </div>
           <div className="field">
             <label className="label" htmlFor="conf">Ketik ulang password baru</label>
-            <input id="conf" className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <input id="conf" className="input" type={show ? 'text' : 'password'} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </div>
-          {error && <div className="alert alert-danger">{error}</div>}
+          <label className="check"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> <span>Tampilkan password</span></label>
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <button disabled={loading} className="btn btn-primary btn-full" type="submit">{loading ? 'Menyimpan...' : 'Simpan password baru'}</button>
         </form>
       </div>

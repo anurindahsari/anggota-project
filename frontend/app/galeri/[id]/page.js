@@ -35,9 +35,7 @@ export default function GaleriDetailPage() {
     <div>
       <PublicNav />
       <div className="page pgx">
-        <Link href="/galeri" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Galeri
-        </Link>
+        <Link href="/galeri" className="backlink"><span aria-hidden="true">←</span> Kembali ke Galeri</Link>
 
         <h1 className="page-title" style={{ marginTop: 16 }}>{post.title}</h1>
         {post.event_date && (

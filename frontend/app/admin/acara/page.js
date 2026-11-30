@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiFetch, apiUpload, openNotulensi } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
+import FilePicker from '../../../components/FilePicker';
 
 const fmt = (d) => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -37,13 +38,7 @@ function UploadNotulensi({ event, onDone, onCancel }) {
     <div className="adm-notulensi-form">
       <div className="field" style={{ marginBottom: 10 }}>
         <label className="label" htmlFor={`nt-${event.id}`}>File notulensi (PDF, Word, atau gambar, maks. 10 MB)</label>
-        <input
-          id={`nt-${event.id}`}
-          className="input"
-          type="file"
-          accept="application/pdf,.docx,image/jpeg,image/png,image/webp"
-          onChange={(e) => setFile(e.target.files[0] || null)}
-        />
+        <FilePicker id={`nt-${event.id}`} accept="application/pdf,.docx,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files[0] || null)} names={file ? [file.name] : []} />
       </div>
       <label className="gl-check">
         <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
@@ -52,7 +47,7 @@ function UploadNotulensi({ event, onDone, onCancel }) {
       {error && <div className="alert alert-danger" role="alert" style={{ marginTop: 10 }}>{error}</div>}
       <div className="adm-actions" style={{ marginTop: 10 }}>
         <button disabled={uploading || !file} onClick={handleUpload} className="btn btn-primary btn-sm">
-          {uploading ? 'Mengunggah...' : (event.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi')}
+          {uploading ? 'Mengunggah...' : (event.notulensi_url ? 'Ganti notulensi' : 'Unggah notulensi')}
         </button>
         <button disabled={uploading} onClick={onCancel} className="btn btn-secondary btn-sm">Batal</button>
       </div>
@@ -105,20 +100,19 @@ export default function KelolaAcaraPage() {
     <div>
       <PublicNav />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 0' }}>
-        <Link href="/admin" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard Admin
-        </Link>
+        <Link href="/admin" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard Admin</Link>
       </div>
-      <div className="page-wide">
+      <div className="page-wide pgx">
         <h1 className="page-title">Kelola acara</h1>
         <p className="page-subtitle">
-          Upload notulensi tiap acara dan pilih siapa yang boleh membacanya: <strong>Publik</strong> (semua orang, tanpa login)
+          Unggah notulensi tiap acara dan pilih siapa yang boleh membacanya: <strong>Publik</strong> (semua orang, tanpa login)
           atau <strong>Hanya anggota</strong> (harus login).
         </p>
 
+        <div style={{ marginBottom: 16 }}><Link href="/admin/acara/tambah" className="btn btn-primary btn-sm">+ Buat acara baru</Link></div>
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         {!events && !error && <div className="text-muted">Memuat...</div>}
-        {events && events.length === 0 && <div className="card text-muted">Belum ada acara.</div>}
+        {events && events.length === 0 && <div className="card text-secondary"><b style={{ color: 'var(--text-primary)' }}>Belum ada acara.</b><br />Buat acara pertama lewat tombol di atas.</div>}
 
         <div className="stack">
           {events && events.map((e) => (
@@ -142,7 +136,7 @@ export default function KelolaAcaraPage() {
               ) : (
                 <div className="adm-actions">
                   <button onClick={() => setUploadingFor(e.id)} className="btn btn-secondary btn-sm">
-                    {e.notulensi_url ? 'Ganti notulensi' : 'Upload notulensi'}
+                    {e.notulensi_url ? 'Ganti notulensi' : 'Unggah notulensi'}
                   </button>
                   {e.notulensi_url && (
                     <>

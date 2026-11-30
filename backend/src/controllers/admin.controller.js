@@ -113,9 +113,18 @@ export async function listOwnersAdmin(req, res) {
   const { search } = req.query;
   const params = [];
   let where = '';
-  if (search && search.trim()) {
-    params.push(`%${search.trim()}%`);
-    where = `WHERE o.full_name ILIKE $1 OR o.phone ILIKE $1`;
+  const term = (search || '').trim();
+  if (term) {
+    // Cari di nama pemilik, nomor HP (0812... dianggap sama dengan 62812...), nama usaha, dan nomor unit.
+    let digits = term.replace(/\D/g, '');
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    params.push(`%${term}%`);
+    let cond = `o2.full_name ILIKE $1 OR b2.business_name ILIKE $1 OR b2.unit_number ILIKE $1`;
+    if (digits.length >= 3) {
+      params.push(`%${digits}%`);
+      cond += ` OR o2.phone LIKE $2`;
+    }
+    where = `WHERE o.id IN (SELECT o2.id FROM owners o2 LEFT JOIN business_units b2 ON b2.owner_id = o2.id WHERE ${cond})`;
   }
 
   const { rows } = await query(
@@ -137,8 +146,12 @@ export async function listOwnersAdmin(req, res) {
      LIMIT 100`,
     params
   );
+  const { rows: cnt } = await query(
+    `SELECT COUNT(*)::int AS n FROM owners o ${where}`,
+    params
+  );
 
-  res.json({ owners: rows });
+  res.json({ owners: rows, total: cnt[0].n });
 }
 
 // PATCH /admin/owners/:id  { fullName, phone, status }

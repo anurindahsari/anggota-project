@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { apiFetch, apiUpload } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
+import FilePicker from '../../../components/FilePicker';
 
 const BANK = { name: 'Bank Mandiri', number: '1400082001729', holder: 'Hiswana Migas' };
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -15,7 +16,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('id-ID');
 // Total transfer dengan angka kode unik di ujungnya diberi penanda, supaya jelas bagian mana yang tambahan.
 function TotalAmount({ total, code }) {
   const text = fmt(total);
-  const n = code >= 100 ? 3 : 2;
+  const n = 3; // kode unik < 1000, tampilkan sebagai satu kelompok ribuan terakhir
   return (
     <span>
       Rp{text.slice(0, -n)}<mark className="pay-code">{text.slice(-n)}</mark>
@@ -32,6 +33,7 @@ export default function PayPage() {
 
   const [intent, setIntent] = useState(null);
   const [loadError, setLoadError] = useState('');
+  const [loadStatus, setLoadStatus] = useState(0);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -50,7 +52,7 @@ export default function PayPage() {
       body: JSON.stringify({ businessUnitId: id, periodId }),
     })
       .then(setIntent)
-      .catch((err) => setLoadError(err.message));
+      .catch((err) => { setLoadError(err.message); setLoadStatus(err.status || 0); });
   }, [ready, id, periodId]);
 
   useEffect(() => {
@@ -105,18 +107,17 @@ export default function PayPage() {
     <div>
       <PublicNav />
       <div className="page pgx">
-        <Link href="/dashboard" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard
-        </Link>
+        <Link href="/dashboard" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard</Link>
 
         <h1 className="page-title" style={{ marginTop: 16 }}>Bayar iuran</h1>
         <p className="page-subtitle">{name}</p>
 
         {loadError && (
-          <div className="alert alert-danger" role="alert">
+          <div className={`alert ${loadStatus === 409 ? 'alert-info' : 'alert-danger'}`} role={loadStatus === 409 ? 'status' : 'alert'} style={loadStatus === 409 ? { background: 'var(--brand-soft)', border: '1px solid #CBD5FF', color: '#1F2F7A' } : undefined}>
+            <b style={{ display: 'block', marginBottom: 4 }}>{loadStatus === 409 ? 'Pembayaran sedang diperiksa' : 'Halaman ini belum bisa dibuka'}</b>
             {loadError}
-            <div style={{ marginTop: 10 }}>
-              <Link href="/dashboard"><button className="btn btn-secondary btn-sm">Kembali ke Dashboard</button></Link>
+            <div style={{ marginTop: 12 }}>
+              <Link href="/dashboard" className="btn btn-secondary btn-sm">Kembali ke Iuran saya</Link>
             </div>
           </div>
         )}
@@ -135,13 +136,13 @@ export default function PayPage() {
             <ol className="confirm-steps">
               <li>Admin DPC Surabaya mencocokkan nominal <strong>Rp{fmt(done.totalTransfer || intent.totalTransfer)}</strong> dengan mutasi rekening.</li>
               <li>Status berubah dari <em>Menunggu verifikasi</em> menjadi <strong>Lunas</strong>, biasanya dalam 1–3 hari kerja.</li>
-              <li>Hasilnya muncul sebagai notifikasi di Dashboard{' '}
+              <li>Hasilnya muncul sebagai pemberitahuan di halaman Iuran saya{' '}
                 (dan dikirim ke email badan usaha bila sudah terisi). Kamu tidak perlu mengirim bukti lagi.</li>
             </ol>
 
             <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
-              <Link href="/dashboard"><button className="btn btn-primary">Kembali ke Dashboard</button></Link>
-              <Link href="/kontak"><button className="btn btn-secondary">Hubungi sekretariat</button></Link>
+              <Link href="/dashboard" className="btn btn-primary">Kembali ke Iuran saya</Link>
+              <Link href="/kontak" className="btn btn-secondary">Hubungi sekretariat</Link>
             </div>
           </div>
         )}
@@ -169,9 +170,8 @@ export default function PayPage() {
               </dl>
 
               <p className="pay-note">
-                Kode unik membantu admin mencocokkan transfer kamu dengan mutasi rekening, sehingga
-                memudahkan &amp; mempercepat verifikasi / rekonsiliasi pembayaran. Iuran yang tercatat
-                tetap Rp{fmt(intent.baseAmount)}.
+                Kode unik membantu admin mencocokkan transfermu dengan mutasi rekening, sehingga
+                verifikasi lebih cepat. Iuran yang tercatat tetap Rp{fmt(intent.baseAmount)}.
               </p>
 
               <div className="pay-bank">
@@ -196,16 +196,11 @@ export default function PayPage() {
               <h2 id="pay-s2" className="pay-step-title"><span className="pay-step-no">2</span>Unggah bukti transfer</h2>
               <form onSubmit={handleSubmit}>
                 <div className="field" style={{ marginBottom: 14 }}>
-                  <label className="label" htmlFor="proof">Foto / screenshot bukti (JPG, PNG, WEBP, atau PDF, maks. 5 MB)</label>
-                  <input
-                    id="proof"
-                    className="input"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    onChange={handleFile}
-                  />
+                  <label className="label" htmlFor="proof">Foto atau tangkapan layar bukti (JPG, PNG, WEBP, atau PDF, maks. 5 MB)</label>
+                  <FilePicker id="proof" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={handleFile} names={file ? [file.name] : []} />
                 </div>
                 {preview && <img src={preview} alt="Pratinjau bukti transfer" className="pay-preview" />}
+                {file && !preview && <p className="text-secondary" style={{ fontSize: 13.5, marginBottom: 12 }}>Berkas dipilih: {file.name}</p>}
                 {error && <div className="alert alert-danger" role="alert">{error}</div>}
                 <button disabled={uploading || !file} className="btn btn-primary btn-full" type="submit">
                   {uploading ? 'Mengunggah...' : 'Kirim bukti transfer'}

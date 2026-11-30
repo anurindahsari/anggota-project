@@ -1265,3 +1265,40 @@ html { scroll-padding-top: 96px; }
 .nf-wrap h1 { font-size: clamp(24px, 5vw, 32px); margin: 0; }
 .nf-wrap p { max-width: 46ch; color: var(--text-secondary); margin: 0; }
 .nf-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+
+/* ===== v12: tautan kembali, kotak centang, gambar gagal muat, tampilan admin ===== */
+.backlink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; margin-left: -10px; border-radius: 999px; color: var(--text-secondary); font-size: 14px; font-weight: 500; text-decoration: none; transition: background .15s, color .15s; }
+.backlink:hover { background: var(--brand-soft); color: var(--brand); }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--brand); flex: none; }
+label.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.proof-fallback { display: grid; gap: 6px; justify-items: start; padding: 14px 16px; border-radius: 14px; background: #FFF6E0; border: 1px solid #F2D48A; color: #6B4A00; font-size: 14px; }
+.proof-img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 14px; border: 1px solid var(--border); background: #fff; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--brand-soft); color: var(--brand); }
+.pill.ok { background: var(--success-bg); color: var(--success); }
+.pill.warn { background: #FFF6E0; color: #8A5A00; }
+.pill.mute { background: #EEF0F5; color: var(--text-secondary); }
+.kv { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 10px 16px; margin: 0; font-size: 15px; }
+.kv dt { color: var(--text-secondary); }
+.kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.kv dd.empty { color: var(--text-muted); font-weight: 400; }
+.stars { display: flex; gap: 6px; border: 0; padding: 0; margin: 0 0 16px; justify-content: center; }
+.stars label { position: relative; width: 48px; height: 48px; display: grid; place-items: center; font-size: 34px; line-height: 1; color: #CBD2E1; cursor: pointer; border-radius: 12px; }
+.stars label.on { color: #F5B400; }
+.stars input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.stars label:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.evd-meta { display: grid; gap: 10px; margin: 18px 0; }
+.evd-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: #fff; border: 1px solid var(--border); border-radius: 16px; }
+.evd-row .ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); display: grid; place-items: center; }
+.evd-row b { display: block; font-size: 15px; }
+.evd-row span { color: var(--text-secondary); font-size: 14px; }
+.evd-row a { color: var(--brand); font-weight: 600; font-size: 14px; display: inline-flex; min-height: 32px; align-items: center; }
+@media (max-width: 768px) { .pgx, .page-wide.pgx { padding-bottom: calc(104px + env(safe-area-inset-bottom)); } }
+.pgx input[type="file"].input { padding: 10px 12px; height: auto; }
+.pgx input[type="file"]::file-selector-button { margin-right: 12px; }
+.pf-h { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 10px; }
+.ad-linkbtn { min-height: 32px; display: inline-flex; align-items: center; padding: 0 4px; }
+.fp { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px 6px 8px; border: 1px dashed var(--border-strong); border-radius: 14px; background: #fff; position: relative; }
+.fp:focus-within { outline: 3px solid var(--brand); outline-offset: 2px; }
+.fp-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.fp-btn { flex: none; cursor: pointer; margin: 0; }
+.fp-name { min-width: 0; color: var(--text-secondary); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

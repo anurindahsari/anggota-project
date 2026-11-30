@@ -1,12 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { apiFetch, setToken } from '../../lib/api';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { apiFetch, setToken, clearToken } from '../../lib/api';
+import { formatPhone } from '../../lib/format';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 
 export default function ProfilePage() {
   const ready = useAuthGuard();
+  const router = useRouter();
+  const noteRef = useRef(null);
   const [owner, setOwner] = useState(null);
   const [fullName, setFullName] = useState('');
   const [message, setMessage] = useState('');
@@ -34,7 +38,7 @@ export default function ProfilePage() {
     setError(''); setMessage('');
     try {
       await apiFetch('/owners/me', { method: 'PATCH', body: JSON.stringify({ fullName }) });
-      setMessage('Nama tersimpan.');
+      setMessage('Nama tersimpan.'); setOwner((o) => ({ ...o, full_name: fullName }));
     } catch (err) { setError(err.message); }
   }
 
@@ -73,6 +77,15 @@ export default function ProfilePage() {
     } catch (err) { setError(err.message); }
   }
 
+  function handleLogout() {
+    clearToken();
+    router.push('/');
+  }
+
+  useEffect(() => {
+    if ((message || error) && noteRef.current) noteRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [message, error]);
+
   if (!ready) return null;
   if (!owner) return (
     <div>
@@ -85,24 +98,31 @@ export default function ProfilePage() {
     <div>
       <PublicNav />
       <div className="page pgx">
-        <h1 className="page-title">Edit profil</h1>
-        <p className="page-subtitle">Kelola data pribadi kamu.</p>
+        <h1 className="page-title">Profil saya</h1>
+        <p className="page-subtitle">Kelola nama, nomor WhatsApp, dan password akunmu.</p>
+
+        <div aria-live="polite" ref={noteRef}>
+          {message && <div className="alert alert-success" role="status">{message}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
+        </div>
 
         <div className="card" style={{ marginBottom: 16 }}>
           <form onSubmit={handleSaveName}>
+            <h2 className="pf-h">Nama</h2>
             <div className="field" style={{ marginBottom: 14 }}>
               <label className="label" htmlFor="fullName">Nama lengkap</label>
-              <input id="fullName" className="input" type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+              <input id="fullName" className="input" type="text" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
             <button type="submit" className="btn btn-secondary btn-sm">Simpan nama</button>
           </form>
         </div>
 
         <div className="card" style={{ marginBottom: 16 }}>
-          <p className="text-muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
-            Butuh password kamu buat konfirmasi sebelum nomor diganti.
+          <h2 className="pf-h">Nomor WhatsApp</h2>
+          <p style={{ fontSize: 16, marginBottom: 4 }}><strong>{formatPhone(owner.phone) || 'Belum diisi'}</strong></p>
+          <p className="text-secondary" style={{ fontSize: 13.5, marginBottom: 12 }}>
+            Nomor ini dipakai untuk masuk dan menerima pemberitahuan. Untuk menggantinya, kamu perlu memasukkan password.
           </p>
-          <p style={{ fontSize: 14, marginBottom: 12 }}>Nomor saat ini: <strong>{owner.phone || '(belum ada)'}</strong></p>
 
           {!changingPhone && (
             <button onClick={() => setChangingPhone(true)} className="btn btn-secondary btn-sm">Ganti nomor</button>
@@ -111,20 +131,21 @@ export default function ProfilePage() {
             <form onSubmit={handleChangePhone}>
               <div className="field" style={{ marginBottom: 10 }}>
                 <label className="label" htmlFor="phonePassword">Password kamu</label>
-                <input id="phonePassword" className="input" type="password" value={phonePassword} onChange={(e) => setPhonePassword(e.target.value)} />
+                <input id="phonePassword" className="input" type="password" autoComplete="current-password" value={phonePassword} onChange={(e) => setPhonePassword(e.target.value)} />
               </div>
               <div className="field" style={{ marginBottom: 14 }}>
                 <label className="label" htmlFor="newPhone">Nomor WhatsApp baru</label>
-                <input id="newPhone" className="input" type="text" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+                <input id="newPhone" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="Contoh: 0812 3456 7890" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
               </div>
-              <button type="submit" className="btn btn-primary btn-sm">Konfirmasi ganti nomor</button>
+              <div className="row"><button type="submit" className="btn btn-primary btn-sm">Simpan nomor baru</button><button type="button" className="btn btn-secondary btn-sm" onClick={() => setChangingPhone(false)}>Batal</button></div>
             </form>
           )}
         </div>
 
         <div className="card">
-          <p className="text-muted" style={{ fontSize: 12.5, marginBottom: 12 }}>
-            Ganti password akun kamu secara berkala biar tetap aman.
+          <h2 className="pf-h">Password</h2>
+          <p className="text-secondary" style={{ fontSize: 13.5, marginBottom: 12 }}>
+            Ganti password secara berkala supaya akunmu tetap aman. Minimal 6 karakter.
           </p>
 
           {!changingPassword && (
@@ -134,23 +155,22 @@ export default function ProfilePage() {
             <form onSubmit={handleChangePassword}>
               <div className="field" style={{ marginBottom: 10 }}>
                 <label className="label" htmlFor="currentPassword">Password lama</label>
-                <input id="currentPassword" className="input" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                <input id="currentPassword" className="input" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
               </div>
               <div className="field" style={{ marginBottom: 10 }}>
                 <label className="label" htmlFor="newPassword">Password baru</label>
-                <input id="newPassword" className="input" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                <input id="newPassword" className="input" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
               </div>
               <div className="field" style={{ marginBottom: 14 }}>
                 <label className="label" htmlFor="confirmPassword">Ulangi password baru</label>
-                <input id="confirmPassword" className="input" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+                <input id="confirmPassword" className="input" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
               </div>
-              <button type="submit" className="btn btn-primary btn-sm">Simpan password baru</button>
+              <div className="row"><button type="submit" className="btn btn-primary btn-sm">Simpan password baru</button><button type="button" className="btn btn-secondary btn-sm" onClick={() => setChangingPassword(false)}>Batal</button></div>
             </form>
           )}
         </div>
 
-        {message && <div className="alert alert-success mt-24">{message}</div>}
-        {error && <div className="alert alert-danger mt-24">{error}</div>}
+        <button type="button" onClick={handleLogout} className="btn btn-secondary btn-full" style={{ marginTop: 24 }}>Keluar dari akun</button>
       </div>
     </div>
   );

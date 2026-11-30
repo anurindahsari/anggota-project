@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { apiFetch, downloadReport, getToken } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
+import FilePicker from '../../../components/FilePicker';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -119,9 +120,9 @@ export default function LaporanPage() {
     <div>
       <PublicNav />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 0' }}>
-        <Link href="/admin" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>← Kembali ke Dashboard Admin</Link>
+        <Link href="/admin" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard Admin</Link>
       </div>
-      <div className="page-wide">
+      <div className="page-wide pgx">
         <h1 className="page-title">Laporan iuran</h1>
         <p className="page-subtitle">Unduh laporan dalam bentuk Excel. Kalau ada yang perlu dikoreksi, ubah di Excel lalu unggah kembali. Semua perubahan tercatat di riwayat.</p>
 
@@ -152,8 +153,7 @@ export default function LaporanPage() {
             <h2>Sudah dikoreksi? Unggah kembali</h2>
             <p>Di Excel: ganti kolom <b>Status</b> pada baris yang perlu dikoreksi lalu isi <b>Catatan koreksi</b>, dan/atau isi <b>Perubahan 1 dan 2</b> (nominal baru per bulan dan bulan mulai berlaku) pada baris unitnya. Simpan, lalu pilih filenya di sini. Belum ada yang berubah sebelum kamu menekan Terapkan.</p>
             <div className="lp-actions">
-              <input ref={fileRef} className="input" type="file" accept=".xlsx" aria-label="File Excel hasil koreksi"
-                onChange={(e) => { setFile(e.target.files[0] || null); setPreview(null); setError(''); setDone(''); }} />
+              <FilePicker id="laporan-file" inputRef={fileRef} accept=".xlsx" ariaLabel="File Excel hasil koreksi" buttonLabel="Pilih file Excel" names={file ? [file.name] : []} onChange={(e) => { setFile(e.target.files[0] || null); setPreview(null); setError(''); setDone(''); }} />
               <button type="button" className="btn btn-secondary" disabled={!file || busy !== ''} onClick={handlePreview}>
                 {busy === 'preview' ? 'Memeriksa...' : 'Periksa perubahan'}
               </button>
@@ -204,7 +204,7 @@ export default function LaporanPage() {
           <h2 style={{ fontSize: 17, marginBottom: 4 }}>Riwayat perubahan</h2>
           <p className="text-secondary" style={{ fontSize: 13.5, marginBottom: 12 }}>Siapa mengubah apa dan kapan. Data tidak dihapus, hanya ditambah catatan baru.</p>
           <form onSubmit={(e) => { e.preventDefault(); loadHistory({ reset: true, query: q }); }} className="lp-actions" style={{ marginBottom: 6 }}>
-            <input className="input" placeholder="Cari nama usaha, pemilik, atau catatan" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari riwayat" />
+            <input className="input" placeholder="Cari nama atau catatan" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cari riwayat" />
             <button type="submit" className="btn btn-secondary">Cari</button>
           </form>
           {histLoading && history.length === 0 && <div className="text-muted" style={{ padding: '12px 0' }}>Memuat...</div>}

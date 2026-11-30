@@ -29,7 +29,7 @@ export default function TambahAcaraPage() {
         method: 'POST',
         body: JSON.stringify({ title, description, eventDate, location, requiresPaidMembership, isPublic }),
       });
-      router.push('/admin');
+      router.push('/admin/acara');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -43,44 +43,42 @@ export default function TambahAcaraPage() {
     <div>
       <PublicNav />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 0' }}>
-        <Link href="/admin" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard Admin
-        </Link>
+        <Link href="/admin" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard Admin</Link>
       </div>
-      <div className="page">
+      <div className="page pgx">
         <h1 className="page-title">Tambah acara</h1>
-        <p className="page-subtitle">Khusus admin.</p>
+        <p className="page-subtitle">Isi data acara. Setelah disimpan, anggota langsung bisa melihatnya di menu Acara.</p>
 
         <form onSubmit={handleSubmit}>
           <div className="field" style={{ marginBottom: 14 }}>
             <label className="label" htmlFor="title">Judul acara</label>
-            <input id="title" className="input" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <input id="title" className="input" type="text" placeholder="Contoh: Rapat Anggota Desember" value={title} onChange={(e) => setTitle(e.target.value)} required />
           </div>
           <div className="field" style={{ marginBottom: 14 }}>
-            <label className="label" htmlFor="eventDate">Tanggal & jam</label>
+            <label className="label" htmlFor="eventDate">Tanggal dan jam</label>
             <input id="eventDate" className="input" type="datetime-local" value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
           </div>
           <div className="field" style={{ marginBottom: 14 }}>
             <label className="label" htmlFor="location">Lokasi</label>
-            <input id="location" className="input" type="text" value={location} onChange={(e) => setLocation(e.target.value)} />
+            <input id="location" className="input" type="text" placeholder="Contoh: Kantor DPC Surabaya" value={location} onChange={(e) => setLocation(e.target.value)} />
           </div>
           <div className="field" style={{ marginBottom: 14 }}>
             <label className="label" htmlFor="description">Deskripsi</label>
             <textarea id="description" className="input" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="field" style={{ marginBottom: 14 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+            <label className="check">
               <input type="checkbox" checked={requiresPaidMembership} onChange={(e) => setRequiresPaidMembership(e.target.checked)} />
-              Wajib lunas iuran dulu untuk daftar
+              <span><b>Wajib lunas iuran dulu</b><br /><small className="text-secondary">Anggota yang belum lunas tidak bisa konfirmasi hadir.</small></span>
             </label>
           </div>
           <div className="field" style={{ marginBottom: 14 }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14 }}>
+            <label className="check">
               <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-              Bisa dibagikan ke publik (link promosi tanpa login)
+              <span><b>Boleh dibagikan ke publik</b><br /><small className="text-secondary">Tautan acara bisa dibuka tanpa login, cocok untuk promosi.</small></span>
             </label>
           </div>
-          {error && <div className="alert alert-danger">{error}</div>}
+          {error && <div className="alert alert-danger" role="alert">{error}</div>}
           <button disabled={loading} className="btn btn-primary btn-full" type="submit">
             {loading ? 'Menyimpan...' : 'Simpan acara'}
           </button>

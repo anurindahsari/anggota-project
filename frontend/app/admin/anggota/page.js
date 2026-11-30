@@ -5,6 +5,16 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../../../lib/api';
 import { useAuthGuard } from '../../../lib/useAuthGuard';
 import PublicNav from '../../../components/PublicNav';
+import { formatPhone } from '../../../lib/format';
+
+function Field({ id, label, value, onChange, type = 'text', inputMode, autoComplete }) {
+  return (
+    <div className="field" style={{ marginBottom: 10 }}>
+      <label className="label" htmlFor={id}>{label}</label>
+      <input id={id} className="input" type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
 
 function OwnerEditForm({ owner, onSaved, onCancel }) {
   const [fullName, setFullName] = useState(owner.full_name);
@@ -30,15 +40,9 @@ function OwnerEditForm({ owner, onSaved, onCancel }) {
 
   return (
     <div className="card" style={{ marginBottom: 10 }}>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Nama pemilik</label>
-        <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Nomor WhatsApp</label>
-        <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      </div>
-      {error && <div className="alert alert-danger">{error}</div>}
+      <Field id={`o-name-${owner.id}`} label="Nama pemilik" value={fullName} onChange={setFullName} />
+      <Field id={`o-phone-${owner.id}`} label="Nomor WhatsApp" value={phone} onChange={setPhone} type="tel" inputMode="tel" />
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       <div className="row">
         <button disabled={saving} onClick={handleSave} className="btn btn-primary btn-sm">
           {saving ? 'Menyimpan...' : 'Simpan'}
@@ -80,31 +84,13 @@ function UnitEditForm({ unit, onSaved, onCancel }) {
 
   return (
     <div className="card" style={{ marginBottom: 10 }}>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Nama usaha</label>
-        <input className="input" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Bidang usaha</label>
-        <input className="input" value={form.businessType} onChange={(e) => update('businessType', e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Nomor unit</label>
-        <input className="input" value={form.unitNumber} onChange={(e) => update('unitNumber', e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Alamat</label>
-        <input className="input" value={form.address} onChange={(e) => update('address', e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Kota</label>
-        <input className="input" value={form.city} onChange={(e) => update('city', e.target.value)} />
-      </div>
-      <div className="field" style={{ marginBottom: 10 }}>
-        <label className="label">Email</label>
-        <input className="input" value={form.contactEmail} onChange={(e) => update('contactEmail', e.target.value)} />
-      </div>
-      {error && <div className="alert alert-danger">{error}</div>}
+      <Field id={`u-businessName-${unit.id}`} label="Nama usaha" value={form.businessName} onChange={(v) => update('businessName', v)} />
+      <Field id={`u-businessType-${unit.id}`} label="Bidang usaha" value={form.businessType} onChange={(v) => update('businessType', v)} />
+      <Field id={`u-unitNumber-${unit.id}`} label="Nomor unit" value={form.unitNumber} onChange={(v) => update('unitNumber', v)} />
+      <Field id={`u-address-${unit.id}`} label="Alamat" value={form.address} onChange={(v) => update('address', v)} />
+      <Field id={`u-city-${unit.id}`} label="Kota" value={form.city} onChange={(v) => update('city', v)} />
+      <Field id={`u-contactEmail-${unit.id}`} label="Email" value={form.contactEmail} onChange={(v) => update('contactEmail', v)} type="email" inputMode="email" />
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       <div className="row">
         <button disabled={saving} onClick={handleSave} className="btn btn-primary btn-sm">
           {saving ? 'Menyimpan...' : 'Simpan'}
@@ -119,16 +105,23 @@ export default function KelolaAnggotaPage() {
   const ready = useAuthGuard();
   const [search, setSearch] = useState('');
   const [owners, setOwners] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [editingOwner, setEditingOwner] = useState(null);
   const [editingUnit, setEditingUnit] = useState(null);
 
   async function load() {
+    setLoading(true);
+    setError('');
     try {
       const data = await apiFetch(`/admin/owners?search=${encodeURIComponent(search)}`);
       setOwners(data.owners);
+      setTotal(data.total ?? data.owners.length);
     } catch (err) {
       setError(err.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -149,25 +142,31 @@ export default function KelolaAnggotaPage() {
     <div>
       <PublicNav />
       <div style={{ maxWidth: 960, margin: '0 auto', padding: '16px 20px 0' }}>
-        <Link href="/admin" className="text-secondary" style={{ fontSize: 13.5, fontWeight: 500 }}>
-          ← Kembali ke Dashboard Admin
-        </Link>
+        <Link href="/admin" className="backlink"><span aria-hidden="true">←</span> Kembali ke Dashboard Admin</Link>
       </div>
-      <div className="page-wide">
+      <div className="page-wide pgx">
       <h1 className="page-title">Kelola data anggota</h1>
-      <p className="page-subtitle">Edit data pemilik dan unit usaha langsung dari sini — tidak perlu import ulang Excel.</p>
+      <p className="page-subtitle">Cari pemilik atau unit usaha, lalu perbaiki datanya langsung dari sini. Tidak perlu mengimpor ulang Excel.</p>
 
-      <form onSubmit={handleSearchSubmit} className="row" style={{ marginBottom: 24 }}>
+      <form onSubmit={handleSearchSubmit} className="row" style={{ marginBottom: 12 }} role="search">
+        <label className="sr-only" htmlFor="cari-anggota">Cari anggota</label>
         <input
+          id="cari-anggota"
           className="input"
-          placeholder="Cari nama atau nomor HP..."
+          type="search"
+          placeholder="Cari nama, usaha, unit, atau HP"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button type="submit" className="btn btn-secondary btn-sm">Cari</button>
+        <button type="submit" className="btn btn-primary btn-sm" disabled={loading}>{loading ? 'Mencari...' : 'Cari'}</button>
       </form>
+      {owners && (
+        <p className="text-secondary" style={{ fontSize: 13.5, marginBottom: 16 }} aria-live="polite">
+          {total > owners.length ? `Menampilkan ${owners.length} dari ${total} pemilik. Ketik kata kunci untuk mempersempit.` : `${total} pemilik ditemukan.`}
+        </p>
+      )}
 
-      {error && <div className="alert alert-danger">{error}</div>}
+      {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {!owners && <div className="text-muted">Memuat...</div>}
 
       <div className="stack">
@@ -182,8 +181,8 @@ export default function KelolaAnggotaPage() {
             ) : (
               <div className="row-between" style={{ marginBottom: 12 }}>
                 <div>
-                  <div style={{ fontWeight: 600 }}>{owner.full_name}</div>
-                  <div className="text-secondary" style={{ fontSize: 13 }}>{owner.phone || '(belum ada nomor)'}</div>
+                  <div style={{ fontWeight: 600 }}>{owner.full_name} {owner.role === 'admin' && <span className="pill">Admin</span>}</div>
+                  <div className="text-secondary" style={{ fontSize: 13.5 }}>{formatPhone(owner.phone) || 'Nomor belum diisi'}</div>
                 </div>
                 <button onClick={() => setEditingOwner(owner.id)} className="btn btn-secondary btn-sm">Edit</button>
               </div>
@@ -201,8 +200,8 @@ export default function KelolaAnggotaPage() {
                   ) : (
                     <div className="row-between">
                       <div>
-                        <div style={{ fontSize: 13.5 }}>{unit.business_name}</div>
-                        <div className="text-muted" style={{ fontSize: 12 }}>{unit.business_type} · {unit.unit_number || '-'} · {unit.city || '-'}</div>
+                        <div style={{ fontSize: 14.5, fontWeight: 500 }}>{unit.business_name}</div>
+                        <div className="text-secondary" style={{ fontSize: 13 }}>{[unit.business_type, unit.unit_number ? `No. ${unit.unit_number}` : 'Nomor unit belum diisi', unit.city].filter(Boolean).join(' · ')}</div>
                       </div>
                       <button onClick={() => setEditingUnit(unit.id)} className="btn btn-secondary btn-sm">Edit</button>
                     </div>
@@ -210,12 +209,14 @@ export default function KelolaAnggotaPage() {
                 </div>
               ))}
               {owner.business_units.length === 0 && (
-                <div className="text-muted" style={{ fontSize: 13 }}>Belum ada unit usaha.</div>
+                <div className="text-secondary" style={{ fontSize: 13.5 }}>Belum ada unit usaha.</div>
               )}
             </div>
           </div>
         ))}
-        {owners && owners.length === 0 && <div className="text-muted">Tidak ada hasil.</div>}
+        {owners && owners.length === 0 && (
+          <div className="card text-secondary"><b style={{ color: 'var(--text-primary)' }}>Tidak ada yang cocok.</b><br />Coba nama usaha, nomor unit, atau nomor HP dengan format 0812... atau 62812...</div>
+        )}
       </div>
     </div>
     </div>

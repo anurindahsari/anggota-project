@@ -23,6 +23,7 @@ const ICONS = {
   notulensi: 'M9 12h6m-6 4h6M7 3h7l5 5v13H7V3z',
   riwayat: 'M12 8v4l3 2M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8M3 3v5h5',
   foto: 'M4 7h3l2-3h6l2 3h3v13H4V7zm8 10a4 4 0 100-8 4 4 0 000 8z',
+  qr: 'M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h2v2h-2v-2zm4 0h2v6h-6v-2h4v-4z',
   wa: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',
 };
 
@@ -71,7 +72,7 @@ export default function AdminDashboardPage() {
   }
 
   if (!ready) return null;
-  if (error) return <div className="page-wide"><div className="alert alert-danger">{error}</div></div>;
+  if (error) return <div className="page-wide pgx"><div className="alert alert-danger">{error}</div></div>;
   if (!summary) return <div className="page-wide text-muted">Memuat...</div>;
 
   const { totals, currentPeriod } = summary;
@@ -84,7 +85,7 @@ export default function AdminDashboardPage() {
   return (
     <div>
       <PublicNav />
-      <div className="page-wide">
+      <div className="page-wide pgx">
         <h1 className="page-title">Dashboard admin</h1>
         <p className="page-subtitle">Mulai dari bagian &ldquo;Perlu dikerjakan&rdquo;. Pekerjaan lainnya ada di bawah, dikelompokkan sesuai tujuannya.</p>
 
@@ -198,7 +199,8 @@ export default function AdminDashboardPage() {
         <h3 className="ad-h3">Acara</h3>
         <div className="ad-tiles">
           <Tile href="/admin/acara/tambah" icon="acara" title="Buat acara baru" desc="Isi nama, tanggal, dan tempat. Anggota langsung bisa konfirmasi hadir." />
-          <Tile href="/admin/acara" icon="notulensi" title="Upload notulensi" desc="Pilih acara, unggah filenya, lalu atur dibuka untuk umum atau khusus anggota." />
+          <Tile href="/checkin" icon="qr" title="Check-in peserta" desc="Pindai QR kehadiran anggota saat acara berlangsung." />
+          <Tile href="/admin/acara" icon="notulensi" title="Unggah notulensi" desc="Pilih acara, unggah filenya, lalu atur dibuka untuk umum atau khusus anggota." />
         </div>
 
         <h3 className="ad-h3">Informasi untuk anggota</h3>
