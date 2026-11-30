@@ -126,3 +126,22 @@ export async function downloadReport(periodId) {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+// Unduh berkas dari backend dengan header login (dipakai daftar unit iuran, dll).
+export async function downloadFile(path, fallbackName = 'unduhan.xlsx') {
+  const token = getToken();
+  const res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Berkas belum bisa diunduh. Coba lagi sebentar lagi.');
+  }
+  const m = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '');
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = m ? m[1] : fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

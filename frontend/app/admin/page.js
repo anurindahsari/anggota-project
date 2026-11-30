@@ -48,38 +48,19 @@ function Tile({ href, onClick, icon, title, desc, busy }) {
 
 export default function AdminDashboardPage() {
   const ready = useAuthGuard();
-  const [summary, setSummary] = useState(null);
   const [flagged, setFlagged] = useState(null);
   const [error, setError] = useState('');
-  const [breakdown, setBreakdown] = useState(null);
-  const [showBreakdown, setShowBreakdown] = useState(false);
-  const [expandedTypes, setExpandedTypes] = useState({});
   const badge = useBadge();
   const [showFlagged, setShowFlagged] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
-    Promise.all([apiFetch('/admin/summary'), apiFetch('/admin/flagged')])
-      .then(([s, f]) => { setSummary(s); setFlagged(f); })
-      .catch((err) => setError(err.message));
+    apiFetch('/admin/flagged').then(setFlagged).catch((err) => setError(err.message));
   }, [ready]);
-
-  async function handleShowBreakdown() {
-    setShowBreakdown((v) => !v);
-    if (!breakdown) {
-      const data = await apiFetch('/admin/business-units/breakdown');
-      setBreakdown(data.breakdown);
-    }
-  }
 
   if (!ready) return null;
   if (error) return <div className="page-wide pgx"><div className="alert alert-danger">{error}</div></div>;
-  if (!summary) return <div className="page-wide text-muted">Memuat...</div>;
 
-  const { totals, currentPeriod } = summary;
-  const total = currentPeriod ? Number(currentPeriod.total_units) : 0;
-  const lunas = currentPeriod ? Number(currentPeriod.units_lunas) : 0;
-  const lunasPct = total ? Math.round((lunas / total) * 100) : 0;
   const pending = badge.pendingPayments || 0;
   const incomplete = flagged ? flagged.owners.length + flagged.businessUnits.length : 0;
 
@@ -136,55 +117,8 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        <h2 className="ad-h2">Siapa yang sudah bayar iuran</h2>
+        <h2 className="ad-h2">Ringkasan iuran</h2>
         <PayStats />
-
-        {currentPeriod && (
-          <>
-            <h2 className="ad-h2">Ringkasan {currentPeriod.name}</h2>
-            <div className="card">
-              <div className="ad-progress-head">
-                <span><b>{lunas}</b> dari {total} unit usaha sudah lunas</span>
-                <b>{lunasPct}%</b>
-              </div>
-              <div className="ad-bar" role="progressbar" aria-valuenow={lunasPct} aria-valuemin={0} aria-valuemax={100}>
-                <div style={{ width: `${lunasPct}%` }} />
-              </div>
-              <p className="text-secondary" style={{ fontSize: 13, marginTop: 10 }}>
-                Belum lunas: {total - lunas} unit. Terdaftar {totals.total_owners} pemilik dengan {totals.total_units} unit usaha.{' '}
-                <button type="button" className="ad-linkbtn" onClick={handleShowBreakdown}>
-                  {showBreakdown ? 'Tutup rincian' : 'Lihat rincian per jenis usaha'}
-                </button>
-              </p>
-              {showBreakdown && (
-                <div style={{ marginTop: 12 }}>
-                  {!breakdown && <div className="text-muted" style={{ fontSize: 13 }}>Memuat rincian...</div>}
-                  {breakdown && (() => {
-                    const grouped = {};
-                    breakdown.forEach((b) => { (grouped[b.business_type] = grouped[b.business_type] || []).push(b); });
-                    return Object.entries(grouped).map(([type, rows]) => {
-                      const sum = rows.reduce((a, r) => a + Number(r.total), 0);
-                      const isOpen = !!expandedTypes[type];
-                      return (
-                        <div key={type} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
-                          <button type="button" className="ad-row" onClick={() => setExpandedTypes((prev) => ({ ...prev, [type]: !prev[type] }))} aria-expanded={isOpen}>
-                            <span style={{ fontWeight: 600, fontSize: 13.5 }}>{type}</span>
-                            <span className="text-secondary" style={{ fontSize: 13 }}>{sum} unit {isOpen ? '▲' : '▼'}</span>
-                          </button>
-                          {isOpen && rows.map((r, i) => (
-                            <div key={i} className="row-between" style={{ fontSize: 13, padding: '3px 0' }}>
-                              <span className="text-secondary">{r.city}</span><span>{r.total}</span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              )}
-            </div>
-          </>
-        )}
 
         <h2 className="ad-h2">Pekerjaan yang sering dilakukan</h2>
 

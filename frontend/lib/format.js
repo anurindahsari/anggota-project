@@ -14,3 +14,6 @@ export function formatPhone(raw) {
 
 export const STATUS_LABEL = { active: 'Aktif', inactive: 'Tidak aktif', suspended: 'Ditangguhkan' };
 export const statusLabel = (s) => STATUS_LABEL[s] || s || '-';
+
+// 1250000 -> "Rp 1.250.000"
+export const rupiah = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');

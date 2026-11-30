@@ -8,8 +8,8 @@ import {
   updateOwnerAdmin,
   updateBusinessUnitAdmin,
   getBusinessUnitBreakdown,
-  getPaymentStats,
 } from '../controllers/admin.controller.js';
+import { getPaymentStats, listPaymentUnits, exportPaymentUnits, remindUnpaid } from '../controllers/paystats.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
 import { listTestData, deleteTestData } from '../controllers/testdata.controller.js';
@@ -17,6 +17,9 @@ import { listTestData, deleteTestData } from '../controllers/testdata.controller
 const router = Router();
 router.get('/summary', requireAuth, requireAdmin, getDashboardSummary);
 router.get('/payment-stats', requireAuth, requireAdmin, getPaymentStats);
+router.get('/payment-stats/units', requireAuth, requireAdmin, listPaymentUnits);
+router.get('/payment-stats/units.xlsx', requireAuth, requireAdmin, exportPaymentUnits);
+router.post('/payment-stats/remind', requireAuth, requireAdmin, remindUnpaid);
 router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
 router.get('/business-units/breakdown', requireAuth, requireAdmin, getBusinessUnitBreakdown);
 router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);

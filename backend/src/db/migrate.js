@@ -60,6 +60,17 @@ const STEPS = [
      WHERE mp.id = p_period AND bu.id = p_unit
    $$ LANGUAGE sql STABLE`,
 
+  // --- Catatan pengingat iuran yang sudah dikirim (supaya orang yang sama tidak diingatkan terlalu sering) ---
+  `CREATE TABLE IF NOT EXISTS payment_reminders (
+     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     owner_id UUID NOT NULL REFERENCES owners(id) ON DELETE CASCADE,
+     period_id UUID NOT NULL REFERENCES membership_periods(id) ON DELETE CASCADE,
+     tone VARCHAR(10) NOT NULL DEFAULT 'ramah',
+     sent_by UUID REFERENCES owners(id),
+     sent_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_payment_reminders_owner ON payment_reminders(owner_id, period_id, sent_at DESC)`,
+
   // --- Notifikasi di dashboard ---
   `CREATE TABLE IF NOT EXISTS notifications (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
