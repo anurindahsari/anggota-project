@@ -11,6 +11,8 @@ import {
 } from '../controllers/admin.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
+import { listTestData, deleteTestData } from '../controllers/testdata.controller.js';
+
 const router = Router();
 router.get('/summary', requireAuth, requireAdmin, getDashboardSummary);
 router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
@@ -25,5 +27,8 @@ router.get('/report/xlsx', requireAuth, requireAdmin, downloadReport);
 router.post('/report/preview', requireAuth, requireAdmin, uploadReportFile, previewImport);
 router.post('/report/apply', requireAuth, requireAdmin, uploadReportFile, applyImport);
 router.get('/history', requireAuth, requireAdmin, listHistory);
+
+router.get('/test-data', requireAuth, requireAdmin, listTestData);
+router.post('/test-data/delete', requireAuth, requireAdmin, deleteTestData);
 
 export default router;

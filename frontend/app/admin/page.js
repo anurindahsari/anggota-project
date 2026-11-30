@@ -193,6 +193,7 @@ export default function AdminDashboardPage() {
         <h3 className="ad-h3">Data anggota</h3>
         <div className="ad-tiles">
           <Tile href="/admin/anggota" icon="anggota" title="Cari dan ubah data anggota" desc="Cari nama pemilik atau unit usaha, lalu perbaiki nomor HP, alamat, dan data lainnya." />
+          <Tile href="/admin/data-uji" icon="cek" title="Bersihkan data uji coba" desc="Tinjau dan hapus data dummy, bukti transfer uji, dan acara atau foto percobaan." />
           <Tile href="/admin/laporan#riwayat" icon="riwayat" title="Riwayat perubahan" desc="Lihat siapa mengubah apa dan kapan: pembayaran, koreksi, dan data anggota." />
         </div>
 
