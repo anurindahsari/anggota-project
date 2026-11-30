@@ -133,6 +133,8 @@ export default function AdminDashboardPage() {
         <div className="ad-tiles">
           <Tile href="/admin/anggota" icon="anggota" title="Data anggota" desc="Cari, ubah, atau tambah pemilik dan unit usaha. Buat password sementara bagi anggota yang lupa." />
           <Tile href="/admin/data-uji" icon="cek" title="Bersihkan data uji coba" desc="Tinjau dan hapus data dummy, bukti transfer uji, dan acara atau foto percobaan." />
+          <Tile href="/admin/rapikan-data" icon="anggota" title="Seragamkan penulisan" desc="Gabungkan penulisan bidang usaha dan kota yang beda-beda agar persentase iuran akurat." />
+          <Tile href="/admin/cadangan" icon="unduh" title="Cadangan dan penyimpanan" desc="Unduh cadangan data, lalu periksa apakah bukti transfer dan foto masih tersimpan." />
           <Tile href="/admin/laporan#riwayat" icon="riwayat" title="Riwayat perubahan" desc="Lihat siapa mengubah apa dan kapan: pembayaran, koreksi, dan data anggota." />
         </div>
 
