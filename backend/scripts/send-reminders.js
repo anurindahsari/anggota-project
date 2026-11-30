@@ -12,7 +12,7 @@ import { sendWhatsApp } from '../src/services/wa.service.js';
 async function remindUnpaidDues() {
   const { rows } = await pool.query(`
     SELECT DISTINCT o.phone, o.full_name, mp.name AS period, mp.end_date,
-           bu.business_name, (mp.amount_due - COALESCE(paid.total, 0)) AS shortfall
+           bu.business_name, (iuran_due(mp.id, bu.standard_amount_due) - COALESCE(paid.total, 0)) AS shortfall
     FROM business_units bu
     JOIN owners o ON o.id = bu.owner_id
     JOIN membership_periods mp
@@ -23,7 +23,7 @@ async function remindUnpaidDues() {
       GROUP BY business_unit_id, period_id
     ) paid ON paid.business_unit_id = bu.id AND paid.period_id = mp.id
     WHERE o.phone IS NOT NULL
-      AND COALESCE(paid.total, 0) < mp.amount_due
+      AND COALESCE(paid.total, 0) < iuran_due(mp.id, bu.standard_amount_due)
   `);
 
   for (const row of rows) {

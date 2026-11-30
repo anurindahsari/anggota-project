@@ -16,8 +16,8 @@ export async function sendBlast(req, res) {
        JOIN business_units bu ON bu.owner_id = o.id
        JOIN membership_periods mp ON mp.end_date >= now()
        LEFT JOIN payments p ON p.business_unit_id = bu.id AND p.period_id = mp.id AND p.status = 'verified'
-       GROUP BY o.phone, bu.id, mp.amount_due
-       HAVING COALESCE(SUM(p.amount), 0) < mp.amount_due`
+       GROUP BY o.phone, bu.id, mp.id, bu.standard_amount_due
+       HAVING COALESCE(SUM(p.amount), 0) < iuran_due(mp.id, bu.standard_amount_due)`
     );
     phones = rows.map((r) => r.phone);
   } else if (targetFilter === 'registered_event' && eventId) {

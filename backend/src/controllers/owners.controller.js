@@ -80,7 +80,7 @@ export async function getMySummary(req, res) {
     `SELECT
        bu.id, bu.business_name, bu.unit_number,
        mp.id AS period_id, mp.name AS period_name,
-       COALESCE(bu.standard_amount_due, mp.amount_due) AS amount_due,
+       iuran_due(mp.id, bu.standard_amount_due) AS amount_due,
        COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'verified'), 0) AS amount_paid,
        COALESCE(SUM(p.amount) FILTER (WHERE p.status = 'pending'), 0) AS amount_pending,
        (SELECT r.status FROM payments r

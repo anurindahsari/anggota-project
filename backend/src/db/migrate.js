@@ -30,6 +30,33 @@ const STEPS = [
   `ALTER TABLE audit_logs ADD COLUMN IF NOT EXISTS unit_id UUID`,
   `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC)`,
 
+  // --- Iuran per bulan: tarif awal + sampai 2 perubahan (nominal dan bulan mulai berlaku) ---
+  // monthly_amount kosong = pakai amount_due yang sudah ada sebagai tarif per bulan.
+  `ALTER TABLE membership_periods ADD COLUMN IF NOT EXISTS monthly_amount NUMERIC(12,2)`,
+  `ALTER TABLE membership_periods ADD COLUMN IF NOT EXISTS change1_amount NUMERIC(12,2)`,
+  `ALTER TABLE membership_periods ADD COLUMN IF NOT EXISTS change1_from DATE`,
+  `ALTER TABLE membership_periods ADD COLUMN IF NOT EXISTS change2_amount NUMERIC(12,2)`,
+  `ALTER TABLE membership_periods ADD COLUMN IF NOT EXISTS change2_from DATE`,
+  // Satu-satunya tempat aturan 'iuran yang seharusnya sudah dibayar sampai bulan ini' dihitung.
+  // Dihitung dari bulan pertama periode sampai bulan berjalan (WIB), minimal 1 bulan, maksimal sampai akhir periode.
+  // p_unit_amount = tarif khusus satu unit (bu.standard_amount_due); kalau ada, tarif perubahan tidak dipakai untuk unit itu.
+  `CREATE OR REPLACE FUNCTION iuran_due(p_period UUID, p_unit_amount NUMERIC) RETURNS NUMERIC AS $$
+     SELECT COALESCE(SUM(
+       CASE
+         WHEN p_unit_amount IS NOT NULL THEN p_unit_amount
+         WHEN mp.change2_amount IS NOT NULL AND mp.change2_from IS NOT NULL AND m.d >= date_trunc('month', mp.change2_from) THEN mp.change2_amount
+         WHEN mp.change1_amount IS NOT NULL AND mp.change1_from IS NOT NULL AND m.d >= date_trunc('month', mp.change1_from) THEN mp.change1_amount
+         ELSE COALESCE(mp.monthly_amount, mp.amount_due)
+       END), 0)
+     FROM membership_periods mp
+     CROSS JOIN LATERAL generate_series(
+       date_trunc('month', mp.start_date),
+       GREATEST(date_trunc('month', mp.start_date),
+                LEAST(date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta'), date_trunc('month', mp.end_date))),
+       interval '1 month') AS m(d)
+     WHERE mp.id = p_period
+   $$ LANGUAGE sql STABLE`,
+
   // --- Notifikasi di dashboard ---
   `CREATE TABLE IF NOT EXISTS notifications (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

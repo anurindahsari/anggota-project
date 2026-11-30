@@ -56,15 +56,18 @@ const summarize = (changes) => ({
 // POST /admin/report/preview  (multipart: file)  -> daftar perubahan, belum mengubah apa pun
 export const previewImport = wrap(async (req, res) => {
   const parsed = await readUpload(req);
-  const { period, changes, untouched } = await planChanges({ query }, parsed);
-  res.json({ period: period.name, counts: summarize(changes), untouched, changes });
+  const { period, changes, untouched, rate } = await planChanges({ query }, parsed);
+  res.json({ period: period.name, counts: summarize(changes), untouched, changes, rate: rate ? { ...rate, next: undefined } : null });
 });
 
 // POST /admin/report/apply  (multipart: file)
 export const applyImport = wrap(async (req, res) => {
   const parsed = await readUpload(req);
-  const { applied, period, changes } = await applyChanges(parsed, req.ownerId);
-  res.json({ message: applied ? `${applied} perubahan diterapkan.` : 'Tidak ada perubahan yang diterapkan.', applied, period: period.name, counts: summarize(changes) });
+  const { applied, rateApplied, period, changes } = await applyChanges(parsed, req.ownerId);
+  const parts = [];
+  if (rateApplied) parts.push('tarif iuran diperbarui');
+  if (applied) parts.push(`${applied} status diubah`);
+  res.json({ message: parts.length ? `Berhasil: ${parts.join(' dan ')}.` : 'Tidak ada perubahan yang diterapkan.', applied, rateApplied, period: period.name, counts: summarize(changes) });
 });
 
 // GET /admin/history?limit=&offset=&q=
@@ -73,7 +76,7 @@ export const listHistory = wrap(async (req, res) => {
   const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
   const q = String(req.query.q || '').trim();
   const params = [limit + 1, offset];
-  let where = `a.action IN ('report_set_lunas','report_set_belum_lunas','payment_verified','payment_rejected','owner_updated','unit_updated','phone_changed')`;
+  let where = `a.action IN ('report_set_lunas','report_set_belum_lunas','rate_changed','payment_verified','payment_rejected','owner_updated','unit_updated','phone_changed')`;
   if (q) { params.push(`%${q}%`); where += ` AND (COALESCE(bu.business_name,'') ILIKE $3 OR COALESCE(uo.full_name,'') ILIKE $3 OR COALESCE(eo.full_name,'') ILIKE $3 OR COALESCE(a.note,'') ILIKE $3 OR COALESCE(actor.full_name,'') ILIKE $3)`; }
   const { rows } = await query(
     `SELECT a.id, a.created_at, a.action, a.note, a.batch_id, a.old_value, a.new_value,
