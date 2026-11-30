@@ -7,6 +7,42 @@ import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 import { useBadge } from '../../lib/useBadge';
 
+const ISSUE_LABEL = {
+  missing_phone: 'Nomor HP belum ada',
+  name_from_business_fallback: 'Nama pemilik belum diisi (sementara memakai nama usaha)',
+  missing_unit_number: 'Nomor unit belum ada',
+  missing_address: 'Alamat belum ada',
+};
+const issueText = (list) => list.map((i) => ISSUE_LABEL[i] || i).join(', ');
+
+const ICONS = {
+  cek: 'M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  unduh: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14',
+  anggota: 'M17 20h5v-2a4 4 0 00-5-3.9M9 11a4 4 0 100-8 4 4 0 000 8zM2 20v-2a4 4 0 014-4h6a4 4 0 014 4v2',
+  acara: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z',
+  notulensi: 'M9 12h6m-6 4h6M7 3h7l5 5v13H7V3z',
+  foto: 'M4 7h3l2-3h6l2 3h3v13H4V7zm8 10a4 4 0 100-8 4 4 0 000 8z',
+  wa: 'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',
+};
+
+function Tile({ href, onClick, icon, title, desc, busy }) {
+  const body = (
+    <>
+      <span className="ad-tile-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ICONS[icon]} /></svg>
+      </span>
+      <span className="ad-tile-text">
+        <b>{busy ? 'Menyiapkan...' : title}</b>
+        <span>{desc}</span>
+      </span>
+      <span className="ad-tile-go" aria-hidden="true">›</span>
+    </>
+  );
+  return href
+    ? <Link href={href} className="ad-tile">{body}</Link>
+    : <button type="button" onClick={onClick} disabled={busy} className="ad-tile">{body}</button>;
+}
+
 export default function AdminDashboardPage() {
   const ready = useAuthGuard();
   const [summary, setSummary] = useState(null);
@@ -16,6 +52,8 @@ export default function AdminDashboardPage() {
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [expandedTypes, setExpandedTypes] = useState({});
   const badge = useBadge();
+  const [exporting, setExporting] = useState(false);
+  const [showFlagged, setShowFlagged] = useState(false);
 
   useEffect(() => {
     if (!ready) return;
@@ -33,6 +71,11 @@ export default function AdminDashboardPage() {
   }
 
   async function handleExport() {
+    setExporting(true);
+    try { await doExport(); } catch (e) { setError('Laporan belum bisa diunduh. Coba lagi sebentar lagi.'); } finally { setExporting(false); }
+  }
+
+  async function doExport() {
     const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
     const res = await fetch(`${API_URL}/admin/export/payments`, { headers: { Authorization: `Bearer ${getToken()}` } });
     const blob = await res.blob();
@@ -47,163 +90,137 @@ export default function AdminDashboardPage() {
   if (!summary) return <div className="page-wide text-muted">Memuat...</div>;
 
   const { totals, currentPeriod } = summary;
-  const lunasPct = currentPeriod ? Math.round((currentPeriod.units_lunas / currentPeriod.total_units) * 100) : 0;
+  const total = currentPeriod ? Number(currentPeriod.total_units) : 0;
+  const lunas = currentPeriod ? Number(currentPeriod.units_lunas) : 0;
+  const lunasPct = total ? Math.round((lunas / total) * 100) : 0;
+  const pending = badge.pendingPayments || 0;
+  const incomplete = flagged ? flagged.owners.length + flagged.businessUnits.length : 0;
 
   return (
     <div>
       <PublicNav />
       <div className="page-wide">
-      <h1 className="page-title">Dashboard admin</h1>
-      <p className="page-subtitle">Ringkasan keanggotaan dan status iuran.</p>
+        <h1 className="page-title">Dashboard admin</h1>
+        <p className="page-subtitle">Mulai dari bagian &ldquo;Perlu dikerjakan&rdquo;. Pekerjaan lainnya ada di bawah, dikelompokkan sesuai tujuannya.</p>
 
-      <div className="stat-grid stat-grid-2" style={{ marginBottom: 8 }}>
-        <div className="stat-card">
-          <div className="stat-label">Total pemilik</div>
-          <div className="stat-value">{totals.total_owners}</div>
+        <h2 className="ad-h2">Perlu dikerjakan</h2>
+        <div className="ad-todo">
+          {pending > 0 ? (
+            <Link href="/admin/pembayaran" className="ad-todo-card ad-warn">
+              <span className="ad-todo-num">{pending}</span>
+              <span className="ad-todo-text"><b>bukti transfer menunggu dicek</b><span>Anggota sudah membayar dan menunggu konfirmasi kamu.</span></span>
+              <span className="ad-todo-btn">Cek sekarang</span>
+            </Link>
+          ) : (
+            <div className="ad-todo-card ad-ok">
+              <span className="ad-todo-num" aria-hidden="true">✓</span>
+              <span className="ad-todo-text"><b>Tidak ada bukti transfer yang menunggu</b><span>Semua pembayaran yang masuk sudah dicek.</span></span>
+            </div>
+          )}
+          {incomplete > 0 && (
+            <button type="button" className="ad-todo-card ad-info" onClick={() => setShowFlagged((v) => !v)} aria-expanded={showFlagged}>
+              <span className="ad-todo-num">{incomplete}</span>
+              <span className="ad-todo-text"><b>data anggota belum lengkap</b><span>Misalnya nomor HP atau alamat belum terisi.</span></span>
+              <span className="ad-todo-btn">{showFlagged ? 'Tutup daftar' : 'Lihat daftar'}</span>
+            </button>
+          )}
         </div>
-        <div className="stat-card" style={{ cursor: 'pointer' }} onClick={handleShowBreakdown}>
-          <div className="stat-label">Total unit usaha (klik untuk rincian)</div>
-          <div className="stat-value">{totals.total_units}</div>
-        </div>
-      </div>
 
-      {showBreakdown && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          {!breakdown && <div className="text-muted" style={{ fontSize: 13 }}>Memuat rincian...</div>}
-          {breakdown && (() => {
-            const grouped = {};
-            breakdown.forEach((b) => {
-              if (!grouped[b.business_type]) grouped[b.business_type] = [];
-              grouped[b.business_type].push(b);
-            });
-            return Object.entries(grouped).map(([type, rows]) => {
-              const total = rows.reduce((sum, r) => sum + Number(r.total), 0);
-              const isOpen = !!expandedTypes[type];
-              return (
-                <div key={type} style={{ marginBottom: 10, borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
-                  <div
-                    className="row-between"
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => setExpandedTypes((prev) => ({ ...prev, [type]: !prev[type] }))}
-                  >
-                    <span style={{ fontWeight: 600, fontSize: 13.5 }}>{type}</span>
-                    <span className="text-secondary" style={{ fontSize: 13 }}>{total} unit {isOpen ? '▲' : '▼'}</span>
-                  </div>
-                  {isOpen && (
-                    <div style={{ marginTop: 8 }}>
-                      {rows.map((r, i) => (
-                        <div key={i} className="row-between" style={{ fontSize: 13, padding: '3px 0' }}>
-                          <span className="text-secondary">{r.city}</span>
-                          <span>{r.total}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+        {showFlagged && flagged && (
+          <div className="card" style={{ marginTop: 12 }}>
+            <div className="list">
+              {flagged.owners.slice(0, 8).map((o) => (
+                <div className="list-item" key={o.id}>
+                  <div className="list-item-title">{o.full_name}</div>
+                  <span className="text-muted" style={{ fontSize: 12.5 }}>{issueText(o.data_issues)}</span>
                 </div>
-              );
-            });
-          })()}
-        </div>
-      )}
-
-      {currentPeriod && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <p style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>{currentPeriod.name}</p>
-          <div style={{ height: 8, background: 'var(--brand-soft)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ height: '100%', width: `${lunasPct}%`, background: 'var(--brand)' }} />
-          </div>
-          <p className="text-secondary" style={{ fontSize: 13, marginTop: 8 }}>
-            {currentPeriod.units_lunas} dari {currentPeriod.total_units} unit sudah lunas ({lunasPct}%)
-          </p>
-        </div>
-      )}
-
-      <div style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 10 }}>
-          Data & Keuangan
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12, marginBottom: 20 }}>
-          <Link href="/admin/anggota">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Kelola data anggota</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Edit data pemilik & unit usaha</div>
+              ))}
+              {flagged.businessUnits.slice(0, 8).map((u) => (
+                <div className="list-item" key={u.id}>
+                  <div className="list-item-title">{u.business_name}</div>
+                  <span className="text-muted" style={{ fontSize: 12.5 }}>{issueText(u.data_issues)}</span>
+                </div>
+              ))}
             </div>
-          </Link>
-          <Link href="/admin/pembayaran">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>
-                Verifikasi pembayaran{' '}
-                {badge.pendingPayments > 0 && <span className="badge badge-pending" style={{ marginLeft: 4 }}>{badge.pendingPayments} menunggu</span>}
+            <p className="text-muted" style={{ fontSize: 12.5, margin: '10px 0 12px' }}>
+              Menampilkan sebagian dari {incomplete} data. Untuk melengkapinya, buka &ldquo;Cari dan ubah data anggota&rdquo; di bawah.
+            </p>
+            <Link href="/admin/anggota" className="btn btn-primary btn-sm">Buka data anggota</Link>
+          </div>
+        )}
+
+        {currentPeriod && (
+          <>
+            <h2 className="ad-h2">Kondisi {currentPeriod.name}</h2>
+            <div className="card">
+              <div className="ad-progress-head">
+                <span><b>{lunas}</b> dari {total} unit usaha sudah lunas</span>
+                <b>{lunasPct}%</b>
               </div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Cocokkan bukti transfer dengan mutasi rekening</div>
+              <div className="ad-bar" role="progressbar" aria-valuenow={lunasPct} aria-valuemin={0} aria-valuemax={100}>
+                <div style={{ width: `${lunasPct}%` }} />
+              </div>
+              <p className="text-secondary" style={{ fontSize: 13, marginTop: 10 }}>
+                Belum lunas: {total - lunas} unit. Terdaftar {totals.total_owners} pemilik dengan {totals.total_units} unit usaha.{' '}
+                <button type="button" className="ad-linkbtn" onClick={handleShowBreakdown}>
+                  {showBreakdown ? 'Tutup rincian' : 'Lihat rincian per jenis usaha'}
+                </button>
+              </p>
+              {showBreakdown && (
+                <div style={{ marginTop: 12 }}>
+                  {!breakdown && <div className="text-muted" style={{ fontSize: 13 }}>Memuat rincian...</div>}
+                  {breakdown && (() => {
+                    const grouped = {};
+                    breakdown.forEach((b) => { (grouped[b.business_type] = grouped[b.business_type] || []).push(b); });
+                    return Object.entries(grouped).map(([type, rows]) => {
+                      const sum = rows.reduce((a, r) => a + Number(r.total), 0);
+                      const isOpen = !!expandedTypes[type];
+                      return (
+                        <div key={type} style={{ borderTop: '1px solid var(--border)', padding: '10px 0' }}>
+                          <button type="button" className="ad-row" onClick={() => setExpandedTypes((prev) => ({ ...prev, [type]: !prev[type] }))} aria-expanded={isOpen}>
+                            <span style={{ fontWeight: 600, fontSize: 13.5 }}>{type}</span>
+                            <span className="text-secondary" style={{ fontSize: 13 }}>{sum} unit {isOpen ? '▲' : '▼'}</span>
+                          </button>
+                          {isOpen && rows.map((r, i) => (
+                            <div key={i} className="row-between" style={{ fontSize: 13, padding: '3px 0' }}>
+                              <span className="text-secondary">{r.city}</span><span>{r.total}</span>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
             </div>
-          </Link>
-          <div className="card" style={{ cursor: 'pointer' }} onClick={handleExport}>
-            <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Export rekap CSV</div>
-            <div className="text-secondary" style={{ fontSize: 13 }}>Unduh laporan pembayaran</div>
-          </div>
+          </>
+        )}
+
+        <h2 className="ad-h2">Pekerjaan yang sering dilakukan</h2>
+
+        <h3 className="ad-h3">Iuran dan pembayaran</h3>
+        <div className="ad-tiles">
+          <Tile href="/admin/pembayaran" icon="cek" title="Cek bukti transfer" desc={pending > 0 ? `${pending} menunggu. Cocokkan dengan mutasi rekening lalu setujui atau tolak.` : 'Cocokkan bukti transfer dengan mutasi rekening, lalu setujui atau tolak.'} />
+          <Tile onClick={handleExport} busy={exporting} icon="unduh" title="Unduh laporan iuran" desc="File yang bisa dibuka di Excel: siapa sudah bayar, berapa, dan kapan." />
         </div>
 
-        <h2 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 10 }}>
-          Konten
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12, marginBottom: 20 }}>
-          <Link href="/admin/acara/tambah">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Tambah acara</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Buat acara baru untuk anggota</div>
-            </div>
-          </Link>
-          <Link href="/admin/acara">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Kelola acara dan notulensi</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Upload notulensi, atur publik atau hanya anggota</div>
-            </div>
-          </Link>
-          <Link href="/galeri/tambah">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Tambah postingan Galeri</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Upload dokumentasi kegiatan</div>
-            </div>
-          </Link>
+        <h3 className="ad-h3">Data anggota</h3>
+        <div className="ad-tiles">
+          <Tile href="/admin/anggota" icon="anggota" title="Cari dan ubah data anggota" desc="Cari nama pemilik atau unit usaha, lalu perbaiki nomor HP, alamat, dan data lainnya." />
         </div>
 
-        <h2 style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 10 }}>
-          Komunikasi
-        </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
-          <Link href="/admin/blast">
-            <div className="card" style={{ cursor: 'pointer' }}>
-              <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Kirim blast WA</div>
-              <div className="text-secondary" style={{ fontSize: 13 }}>Info massal ke anggota terpilih</div>
-            </div>
-          </Link>
+        <h3 className="ad-h3">Acara</h3>
+        <div className="ad-tiles">
+          <Tile href="/admin/acara/tambah" icon="acara" title="Buat acara baru" desc="Isi nama, tanggal, dan tempat. Anggota langsung bisa konfirmasi hadir." />
+          <Tile href="/admin/acara" icon="notulensi" title="Upload notulensi" desc="Pilih acara, unggah filenya, lalu atur dibuka untuk umum atau khusus anggota." />
+        </div>
+
+        <h3 className="ad-h3">Informasi untuk anggota</h3>
+        <div className="ad-tiles">
+          <Tile href="/galeri/tambah" icon="foto" title="Tambah foto kegiatan" desc="Unggah foto dan cerita singkat dokumentasi kegiatan ke Galeri." />
+          <Tile href="/admin/blast" icon="wa" title="Kirim pesan WhatsApp ke anggota" desc="Kirim pengumuman ke semua anggota atau hanya yang kamu pilih." />
         </div>
       </div>
-
-      {flagged && (flagged.owners.length > 0 || flagged.businessUnits.length > 0) && (
-        <div>
-          <h2 style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>Data perlu dilengkapi</h2>
-          <div className="list">
-            {flagged.owners.slice(0, 8).map((o) => (
-              <div className="list-item" key={o.id}>
-                <div className="list-item-title">{o.full_name}</div>
-                <span className="text-muted" style={{ fontSize: 12.5 }}>{o.data_issues.join(', ')}</span>
-              </div>
-            ))}
-            {flagged.businessUnits.slice(0, 8).map((u) => (
-              <div className="list-item" key={u.id}>
-                <div className="list-item-title">{u.business_name}</div>
-                <span className="text-muted" style={{ fontSize: 12.5 }}>{u.data_issues.join(', ')}</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-muted" style={{ fontSize: 12.5, marginTop: 8 }}>
-            Menampilkan sebagian. Total {flagged.owners.length} owner dan {flagged.businessUnits.length} unit usaha perlu dicek.
-          </p>
-        </div>
-      )}
-    </div>
     </div>
   );
 }
