@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
 
 // Migrasi ringan yang aman dijalankan berulang (idempotent). Dipanggil sekali saat backend start,
@@ -37,6 +39,7 @@ const STEPS = [
   `ALTER TABLE business_units ADD COLUMN IF NOT EXISTS rate1_from DATE`,
   `ALTER TABLE business_units ADD COLUMN IF NOT EXISTS rate2_amount NUMERIC(12,2)`,
   `ALTER TABLE business_units ADD COLUMN IF NOT EXISTS rate2_from DATE`,
+  `ALTER TABLE owners ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false`,
   `DROP FUNCTION IF EXISTS iuran_due(UUID, NUMERIC)`,
   // Satu-satunya tempat aturan 'iuran yang seharusnya sudah dibayar sampai bulan ini' dihitung.
   // Dihitung dari bulan pertama periode sampai bulan berjalan (WIB), minimal 1 bulan, maksimal sampai akhir periode.
@@ -71,6 +74,26 @@ const STEPS = [
   `CREATE INDEX IF NOT EXISTS idx_notifications_owner ON notifications(owner_id, created_at DESC)`,
 ];
 
+// Satu kali: jadikan 6282132447428 (Putri) admin. Hanya jalan kalau nomor itu belum admin,
+// jadi aman dijalankan tiap deploy. Akun wajib ganti password saat login pertama.
+async function ensureExtraAdmin() {
+  const phone = '6282132447428';
+  const { rows } = await query('SELECT id, role, password_hash FROM owners WHERE phone = $1', [phone]);
+  if (rows[0] && rows[0].role === 'admin') return;
+  if (rows[0]) {
+    await query(`UPDATE owners SET role = 'admin', status = 'active', must_change_password = true, updated_at = now() WHERE id = $1`, [rows[0].id]);
+    console.log(`[admin] ${phone} dinaikkan jadi admin, wajib ganti password saat login berikutnya.`);
+    return;
+  }
+  const temp = crypto.randomBytes(6).toString('base64url');
+  const hash = await bcrypt.hash(temp, 10);
+  await query(
+    `INSERT INTO owners (full_name, phone, role, status, password_hash, must_change_password) VALUES ('Putri', $1, 'admin', 'active', $2, true)`,
+    [phone, hash]
+  );
+  console.log(`[admin] Akun admin baru dibuat untuk ${phone}. PASSWORD SEMENTARA (tampil sekali ini saja): ${temp}`);
+}
+
 export async function runMigrations() {
   for (const sql of STEPS) {
     try {
@@ -79,5 +102,6 @@ export async function runMigrations() {
       console.error('[migrate] gagal:', sql.replace(/\s+/g, ' ').slice(0, 90), '→', err.message);
     }
   }
+  try { await ensureExtraAdmin(); } catch (err) { console.error('[admin] gagal:', err.message); }
   console.log('[migrate] selesai');
 }

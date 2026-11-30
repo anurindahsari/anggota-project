@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { query } from '../config/db.js';
 import { normalizePhone } from '../utils/phone.js';
@@ -70,8 +71,11 @@ export async function changePassword(req, res) {
   if (!match) return res.status(400).json({ error: 'Password lama salah.' });
 
   const newHash = await bcrypt.hash(newPassword, 10);
-  await query('UPDATE owners SET password_hash = $1, updated_at = now() WHERE id = $2', [newHash, req.ownerId]);
-  res.json({ message: 'Password berhasil diganti.' });
+  if (newPassword === currentPassword) return res.status(400).json({ error: 'Password baru harus berbeda dari password lama.' });
+  const { rows: o } = await query('UPDATE owners SET password_hash = $1, must_change_password = false, updated_at = now() WHERE id = $2 RETURNING role', [newHash, req.ownerId]);
+  // Token baru tanpa tanda wajib-ganti, supaya akun langsung bisa dipakai.
+  const token = jwt.sign({ ownerId: req.ownerId, role: o[0].role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN });
+  res.json({ message: 'Password berhasil diganti.', token });
 }
 
 // GET /owners/me/summary

@@ -30,7 +30,7 @@ export default function LoginPage() {
         body: JSON.stringify({ phone, password }),
       });
       setToken(data.token);
-      router.push('/dashboard');
+      router.push(data.owner && data.owner.mustChangePassword ? '/ganti-password' : '/dashboard');
     } catch (err) {
       setError(err.message);
     } finally {

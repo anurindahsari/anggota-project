@@ -13,7 +13,7 @@ export async function loginHandler(req, res) {
   }
 
   const { rows } = await query(
-    'SELECT id, full_name, role, password_hash FROM owners WHERE phone = $1',
+    'SELECT id, full_name, role, password_hash, must_change_password FROM owners WHERE phone = $1',
     [phone]
   );
   const owner = rows[0];
@@ -27,9 +27,9 @@ export async function loginHandler(req, res) {
     return res.status(400).json({ error: 'Nomor atau password salah.' });
   }
 
-  const token = jwt.sign({ ownerId: owner.id, role: owner.role }, process.env.JWT_SECRET, {
+  const token = jwt.sign({ ownerId: owner.id, role: owner.role, ...(owner.must_change_password ? { mcp: true } : {}) }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN,
   });
 
-  res.json({ token, owner: { id: owner.id, name: owner.full_name, role: owner.role } });
+  res.json({ token, owner: { id: owner.id, name: owner.full_name, role: owner.role, mustChangePassword: !!owner.must_change_password } });
 }

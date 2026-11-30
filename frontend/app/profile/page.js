@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, setToken } from '../../lib/api';
 import { useAuthGuard } from '../../lib/useAuthGuard';
 import PublicNav from '../../components/PublicNav';
 
@@ -60,10 +60,11 @@ export default function ProfilePage() {
       return setError('Konfirmasi password baru tidak cocok.');
     }
     try {
-      await apiFetch('/owners/me/change-password', {
+      const res = await apiFetch('/owners/me/change-password', {
         method: 'POST',
         body: JSON.stringify({ currentPassword, newPassword }),
       });
+      if (res && res.token) setToken(res.token);
       setMessage('Password berhasil diganti.');
       setChangingPassword(false);
       setCurrentPassword('');

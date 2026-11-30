@@ -53,6 +53,9 @@ export async function apiFetch(path, options = {}) {
   if (!res.ok) {
     const error = new Error(data.error || 'Terjadi kesalahan, coba lagi.');
     error.status = res.status;
+    if (data.code === 'PASSWORD_CHANGE_REQUIRED' && typeof window !== 'undefined' && window.location.pathname !== '/ganti-password') {
+      window.location.href = '/ganti-password';
+    }
     error.payload = data; // dipakai buat baca unpaidUnits pas gating event 402
     throw error;
   }
