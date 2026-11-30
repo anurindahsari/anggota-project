@@ -12,6 +12,7 @@ import {
   createUnitAdmin,
   resetOwnerPassword,
 } from '../controllers/admin.controller.js';
+import { listAttendees, exportAttendees, manualCheckin, undoCheckin, unitStatus, recordManualPayment, listManualPayments, cancelManualPayment } from '../controllers/manual.controller.js';
 import { getPaymentStats, listPaymentUnits, exportPaymentUnits, remindUnpaid } from '../controllers/paystats.controller.js';
 import { uploadReportFile, listPeriods, downloadReport, previewImport, applyImport, listHistory } from '../controllers/report.controller.js';
 
@@ -23,6 +24,14 @@ router.get('/payment-stats', requireAuth, requireAdmin, getPaymentStats);
 router.get('/payment-stats/units', requireAuth, requireAdmin, listPaymentUnits);
 router.get('/payment-stats/units.xlsx', requireAuth, requireAdmin, exportPaymentUnits);
 router.post('/payment-stats/remind', requireAuth, requireAdmin, remindUnpaid);
+router.get('/events/:id/attendees', requireAuth, requireAdmin, listAttendees);
+router.get('/events/:id/attendees.xlsx', requireAuth, requireAdmin, exportAttendees);
+router.post('/events/:id/attendees/:regId/checkin', requireAuth, requireAdmin, manualCheckin);
+router.delete('/events/:id/attendees/:regId/checkin', requireAuth, requireAdmin, undoCheckin);
+router.get('/payments/unit-status', requireAuth, requireAdmin, unitStatus);
+router.get('/payments/manual', requireAuth, requireAdmin, listManualPayments);
+router.post('/payments/manual', requireAuth, requireAdmin, recordManualPayment);
+router.post('/payments/:id/cancel', requireAuth, requireAdmin, cancelManualPayment);
 router.get('/flagged', requireAuth, requireAdmin, getFlaggedData);
 router.get('/business-units/breakdown', requireAuth, requireAdmin, getBusinessUnitBreakdown);
 router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);

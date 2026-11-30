@@ -118,6 +118,8 @@ export default function ApprovePembayaranPage() {
           Ketik nominal dari mutasi di kolom cari untuk langsung menemukan pengirimnya.
         </p>
 
+        <p style={{ marginTop: 12 }}><Link href="/admin/pembayaran/catat" className="btn btn-secondary btn-sm">Catat pembayaran tunai atau manual</Link></p>
+
         {error && <div className="alert alert-danger mt-24" role="alert">{error}</div>}
         {notice && <div className="alert alert-success mt-24" role="status">{notice}</div>}
 

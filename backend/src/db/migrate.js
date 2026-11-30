@@ -60,6 +60,8 @@ const STEPS = [
      WHERE mp.id = p_period AND bu.id = p_unit
    $$ LANGUAGE sql STABLE`,
 
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT`,
+
   // --- Catatan pengingat iuran yang sudah dikirim (supaya orang yang sama tidak diingatkan terlalu sering) ---
   `CREATE TABLE IF NOT EXISTS payment_reminders (
      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

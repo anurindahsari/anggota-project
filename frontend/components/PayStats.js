@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { apiFetch, downloadFile } from '../lib/api';
 import { formatPhone, rupiah } from '../lib/format';
 
@@ -235,7 +236,7 @@ function UnitList({ periodId, types, cities }) {
                   </div>
                 </div>
                 <div className="ps-unit-amt">
-                  {u.lunas ? <span className="pill ok">Lunas</span> : <><span className="pill warn">Belum lunas</span><b>{rupiah(u.kurang)}</b></>}
+                  {u.lunas ? <span className="pill ok">Lunas</span> : <><span className="pill warn">Belum lunas</span><b>{rupiah(u.kurang)}</b><Link href={`/admin/pembayaran/catat?unit=${u.unit_id}`} className="ad-linkbtn">Catat bayar</Link></>}
                 </div>
               </li>
             ))}

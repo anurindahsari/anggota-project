@@ -135,6 +135,7 @@ export default function KelolaAcaraPage() {
                 <UploadNotulensi event={e} onDone={() => { setUploadingFor(null); load(); }} onCancel={() => setUploadingFor(null)} />
               ) : (
                 <div className="adm-actions">
+                  <Link href={`/admin/acara/${e.id}`} className="btn btn-primary btn-sm">Peserta dan kehadiran</Link>
                   <button onClick={() => setUploadingFor(e.id)} className="btn btn-secondary btn-sm">
                     {e.notulensi_url ? 'Ganti notulensi' : 'Unggah notulensi'}
                   </button>

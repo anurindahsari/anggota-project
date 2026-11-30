@@ -1374,3 +1374,10 @@ label.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44p
 /* ===== v15: password sementara ===== */
 .tp-box { display: grid; gap: 6px; padding: 12px; background: #fff; border: 1px dashed #D9B45B; border-radius: 12px; }
 .tp-code { font: 700 20px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; color: #10131F; user-select: all; overflow-wrap: anywhere; }
+
+/* ===== v16: peserta acara ===== */
+.at-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.at-stat { display: grid; gap: 2px; padding: 14px 16px; }
+.at-stat b { font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+.at-stat span { font-size: 13px; color: var(--text-secondary); }
+@media (max-width: 640px) { .at-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

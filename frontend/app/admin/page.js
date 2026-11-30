@@ -125,12 +125,13 @@ export default function AdminDashboardPage() {
         <h3 className="ad-h3">Iuran dan pembayaran</h3>
         <div className="ad-tiles">
           <Tile href="/admin/pembayaran" icon="cek" title="Cek bukti transfer" desc={pending > 0 ? `${pending} menunggu. Cocokkan dengan mutasi rekening lalu setujui atau tolak.` : 'Cocokkan bukti transfer dengan mutasi rekening, lalu setujui atau tolak.'} />
+          <Tile href="/admin/pembayaran/catat" icon="cek" title="Catat pembayaran manual" desc="Untuk iuran yang dibayar tunai atau lewat jalur lain. Langsung tercatat lunas dan bisa dibatalkan." />
           <Tile href="/admin/laporan" icon="unduh" title="Laporan iuran (Excel)" desc="Unduh laporan rapi, koreksi manual di Excel, lalu unggah kembali. Ada riwayat perubahan." />
         </div>
 
         <h3 className="ad-h3">Data anggota</h3>
         <div className="ad-tiles">
-          <Tile href="/admin/anggota" icon="anggota" title="Cari dan ubah data anggota" desc="Cari nama pemilik atau unit usaha, lalu perbaiki nomor HP, alamat, dan data lainnya." />
+          <Tile href="/admin/anggota" icon="anggota" title="Data anggota" desc="Cari, ubah, atau tambah pemilik dan unit usaha. Buat password sementara bagi anggota yang lupa." />
           <Tile href="/admin/data-uji" icon="cek" title="Bersihkan data uji coba" desc="Tinjau dan hapus data dummy, bukti transfer uji, dan acara atau foto percobaan." />
           <Tile href="/admin/laporan#riwayat" icon="riwayat" title="Riwayat perubahan" desc="Lihat siapa mengubah apa dan kapan: pembayaran, koreksi, dan data anggota." />
         </div>
@@ -139,6 +140,7 @@ export default function AdminDashboardPage() {
         <div className="ad-tiles">
           <Tile href="/admin/acara/tambah" icon="acara" title="Buat acara baru" desc="Isi nama, tanggal, dan tempat. Anggota langsung bisa konfirmasi hadir." />
           <Tile href="/checkin" icon="qr" title="Check-in peserta" desc="Pindai QR kehadiran anggota saat acara berlangsung." />
+          <Tile href="/admin/acara" icon="anggota" title="Peserta dan kehadiran" desc="Lihat siapa yang daftar dan hadir di tiap acara, lalu unduh daftarnya." />
           <Tile href="/admin/acara" icon="notulensi" title="Unggah notulensi" desc="Pilih acara, unggah filenya, lalu atur dibuka untuk umum atau khusus anggota." />
         </div>
 
