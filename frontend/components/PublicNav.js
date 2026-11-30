@@ -44,12 +44,13 @@ export default function PublicNav() {
       </Link>
 
       <div className="public-nav-right">
-        <nav className="public-nav-links">
-          {LINKS.map((link) => (
+        <nav className="public-nav-links" aria-label="Menu utama">
+          {(loggedIn ? [LINKS[0], { href: '/events', label: 'Acara' }, ...LINKS.slice(1)] : LINKS).map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`public-nav-link ${pathname === link.href ? 'active' : ''}`}
+              className={`public-nav-link ${pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href + '/')) ? 'active' : ''}`}
+              aria-current={pathname === link.href ? 'page' : undefined}
             >
               {link.label}
             </Link>
