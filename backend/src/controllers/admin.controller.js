@@ -297,7 +297,7 @@ export async function resetOwnerPassword(req, res) {
   const { id } = req.params;
   const owner = (await query('SELECT id, full_name, phone, role FROM owners WHERE id = $1', [id])).rows[0];
   if (!owner) return res.status(404).json({ error: 'Pemilik tidak ditemukan.' });
-  if (owner.role === 'admin') return res.status(403).json({ error: 'Password admin tidak bisa direset dari sini. Admin mengganti passwordnya sendiri di menu profil.' });
+  if (String(owner.id) === String(req.ownerId)) return res.status(403).json({ error: 'Password akun Anda sendiri diganti lewat menu profil, bukan dari sini.' });
   if (!owner.phone) return res.status(400).json({ error: 'Pemilik ini belum punya nomor WhatsApp. Isi nomornya dulu.' });
   const pw = await setTempPassword(owner.id);
   await audit(req.ownerId, 'password_reset', 'owners', owner.id, null, { by_admin: true });

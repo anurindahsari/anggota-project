@@ -190,6 +190,7 @@ function AddUnitForm({ owner, onSaved, onCancel }) {
 
 export default function KelolaAnggotaPage() {
   const ready = useAuthGuard();
+  const myId = (() => { try { return JSON.parse(atob(localStorage.getItem('token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).ownerId; } catch { return null; } })();
   const [search, setSearch] = useState('');
   const [owners, setOwners] = useState(null);
   const [total, setTotal] = useState(0);
@@ -296,14 +297,14 @@ export default function KelolaAnggotaPage() {
                 </div>
                 <div className="adm-actions">
                   <button onClick={() => setEditingOwner(owner.id)} className="btn btn-secondary btn-sm">Edit</button>
-                  {owner.role !== 'admin' && owner.phone && <button onClick={() => { setResetting(owner.id); setResetErr(''); setTempInfo(null); }} className="btn btn-secondary btn-sm">{owner.has_password ? 'Reset password' : 'Buat password'}</button>}
+                  {owner.phone && owner.id !== myId && <button onClick={() => { setResetting(owner.id); setResetErr(''); setTempInfo(null); }} className="btn btn-secondary btn-sm">{owner.has_password ? 'Reset password' : 'Buat password'}</button>}
                 </div>
               </div>
             )}
             {resetting === owner.id && (
               <div className="alert" role="alertdialog" aria-label="Konfirmasi reset password" style={{ background: '#FFF6E0', border: '1px solid #F2D48A', color: '#5C4100', marginBottom: 12 }}>
                 <b>{owner.has_password ? `Reset password ${owner.full_name}?` : `Buat password untuk ${owner.full_name}?`}</b>
-                <p style={{ margin: '6px 0 12px', fontSize: 14 }}>{owner.has_password ? 'Password lama tidak berlaku lagi.' : 'Pemilik ini belum punya password.'} Password sementara baru tampil sekali, dan pemilik wajib menggantinya saat masuk.</p>
+                <p style={{ margin: '6px 0 12px', fontSize: 14 }}>{owner.role === 'admin' && <b>Ini akun admin. </b>}{owner.has_password ? 'Password lama tidak berlaku lagi.' : 'Pemilik ini belum punya password.'} Password sementara baru tampil sekali, dan pemilik wajib menggantinya saat masuk.</p>
                 {resetErr && <div className="alert alert-danger" role="alert">{resetErr}</div>}
                 <div className="adm-actions">
                   <button type="button" disabled={resetBusy} className="btn btn-primary btn-sm" onClick={() => doReset(owner, false)}>{resetBusy ? 'Membuat...' : 'Buat password'}</button>
