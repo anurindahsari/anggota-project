@@ -11,6 +11,7 @@ import {
   createOwnerAdmin,
   createUnitAdmin,
   resetOwnerPassword,
+  bulkResetPasswords,
 } from '../controllers/admin.controller.js';
 import { listAttendees, exportAttendees, manualCheckin, undoCheckin, unitStatus, recordManualPayment, listManualPayments, cancelManualPayment } from '../controllers/manual.controller.js';
 import { listVariants, mergeVariants, downloadBackup, storageCheck } from '../controllers/tidy.controller.js';
@@ -48,6 +49,7 @@ router.get('/export/payments', requireAuth, requireAdmin, exportPaymentsCsv);
 router.get('/owners', requireAuth, requireAdmin, listOwnersAdmin);
 router.post('/owners', requireAuth, requireAdmin, createOwnerAdmin);
 router.post('/owners/:id/units', requireAuth, requireAdmin, createUnitAdmin);
+router.post('/owners/bulk-reset', requireAuth, requireAdmin, bulkResetPasswords);
 router.post('/owners/:id/reset-password', requireAuth, requireAdmin, resetOwnerPassword);
 router.patch('/owners/:id', requireAuth, requireAdmin, updateOwnerAdmin);
 router.patch('/business-units/:id', requireAuth, requireAdmin, updateBusinessUnitAdmin);

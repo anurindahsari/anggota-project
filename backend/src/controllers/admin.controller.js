@@ -304,3 +304,28 @@ export async function resetOwnerPassword(req, res) {
   const waSent = req.body.sendWhatsApp ? await sendCredentials(owner, pw, false) : null;
   res.json({ tempPassword: pw, waSent, message: 'Password sementara dibuat. Pemilik wajib menggantinya saat masuk.' });
 }
+
+// POST /admin/owners/bulk-reset { confirm, sendWhatsApp }
+// Tanpa confirm: hanya pratinjau jumlah. Dengan confirm: tiap pemilik non-admin yang punya nomor
+// mendapat password sementara BERBEDA, wajib diganti saat masuk. Password hanya ada di respons ini.
+export async function bulkResetPasswords(req, res) {
+  const rows = (await query(
+    `SELECT id, full_name, phone, (password_hash IS NOT NULL) AS has_password
+       FROM owners WHERE role <> 'admin' AND id <> $1 ORDER BY full_name`, [req.ownerId])).rows;
+  const target = rows.filter((o) => o.phone);
+  const noPhone = rows.length - target.length;
+  if (!req.body.confirm) {
+    return res.json({ total: target.length, withPassword: target.filter((o) => o.has_password).length, noPhone });
+  }
+  if (target.length > 500) return res.status(400).json({ error: 'Terlalu banyak (maks 500 sekaligus).' });
+  const sendWa = !!req.body.sendWhatsApp;
+  const out = [];
+  for (const o of target) {
+    const pw = await setTempPassword(o.id);
+    await audit(req.ownerId, 'password_reset', 'owners', o.id, null, { by_admin: true, bulk: true });
+    let wa = null;
+    if (sendWa) { try { wa = await sendCredentials(o, pw, false); } catch { wa = false; } }
+    out.push({ name: o.full_name, phone: o.phone, password: pw, wa });
+  }
+  res.json({ done: out.length, noPhone, rows: out });
+}

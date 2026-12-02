@@ -188,6 +188,70 @@ function AddUnitForm({ owner, onSaved, onCancel }) {
   );
 }
 
+function BulkReset() {
+  const [open, setOpen] = useState(false);
+  const [info, setInfo] = useState(null);
+  const [sendWa, setSendWa] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [result, setResult] = useState(null);
+
+  async function start() {
+    setOpen(true); setErr(''); setResult(null);
+    try { setInfo(await apiFetch('/admin/owners/bulk-reset', { method: 'POST', body: JSON.stringify({}) })); }
+    catch (e) { setErr(e.message || 'Gagal memuat.'); }
+  }
+  async function run() {
+    setBusy(true); setErr('');
+    try { setResult(await apiFetch('/admin/owners/bulk-reset', { method: 'POST', body: JSON.stringify({ confirm: true, sendWhatsApp: sendWa }) })); }
+    catch (e) { setErr(e.message || 'Gagal membuat password.'); }
+    setBusy(false);
+  }
+  function download() {
+    const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Nama', 'Nomor', 'Password sementara', 'WhatsApp'].map(q).join(',')]
+      .concat(result.rows.map((r) => [r.name, r.phone, r.password, r.wa === null ? 'tidak dikirim' : r.wa ? 'terkirim' : 'gagal'].map(q).join(',')));
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'password-sementara-anggota.csv'; a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  if (!open) return <button type="button" className="btn btn-secondary btn-sm" style={{ marginBottom: 16, marginLeft: 8 }} onClick={start}>Buat password semua anggota</button>;
+  return (
+    <div className="alert" role="alertdialog" aria-label="Buat password semua anggota" style={{ background: '#FFF6E0', border: '1px solid #F2D48A', color: '#5C4100', marginBottom: 16 }}>
+      <b>Buat password semua anggota</b>
+      {err && <div className="alert alert-danger" role="alert" style={{ marginTop: 8 }}>{err}</div>}
+      {!info && !err && <p style={{ margin: '6px 0 0', fontSize: 14 }}>Memuat...</p>}
+      {info && !result && (
+        <>
+          <p style={{ margin: '6px 0 10px', fontSize: 14 }}>
+            {info.total} anggota akan mendapat password sementara yang berbeda-beda ({info.withPassword} di antaranya sudah punya password, yang lama tidak berlaku lagi). Akun admin dan akun Anda tidak ikut.
+            {info.noPhone > 0 && ` ${info.noPhone} anggota tanpa nomor WhatsApp dilewati.`} Semua wajib menggantinya saat masuk.
+          </p>
+          <label className="check"><input type="checkbox" checked={sendWa} onChange={(e) => setSendWa(e.target.checked)} /> Kirim lewat WhatsApp ke tiap anggota</label>
+          <div className="adm-actions">
+            <button type="button" disabled={busy || !info.total} className="btn btn-primary btn-sm" onClick={run}>{busy ? 'Membuat...' : `Buat untuk ${info.total} anggota`}</button>
+            <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => setOpen(false)}>Batal</button>
+          </div>
+        </>
+      )}
+      {result && (
+        <>
+          <p style={{ margin: '6px 0 10px', fontSize: 14 }}>
+            {result.done} password dibuat. Daftar ini hanya tampil sekali, unduh sekarang.
+            {result.rows.some((r) => r.wa === false) && ` ${result.rows.filter((r) => r.wa === false).length} pesan WhatsApp gagal, kirim manual dari file.`}
+          </p>
+          <div className="adm-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={download}>Unduh daftar (Excel)</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setOpen(false); setResult(null); setInfo(null); }}>Selesai</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function KelolaAnggotaPage() {
   const ready = useAuthGuard();
   const myId = (() => { try { return JSON.parse(atob(localStorage.getItem('token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).ownerId; } catch { return null; } })();
@@ -270,6 +334,7 @@ export default function KelolaAnggotaPage() {
       )}
 
       {!adding && <button type="button" className="btn btn-secondary btn-sm" style={{ marginBottom: 16 }} onClick={() => { setAdding(true); setTempInfo(null); }}>+ Tambah pemilik baru</button>}
+      <BulkReset />
       {adding && (
         <AddOwnerForm
           onCancel={() => setAdding(false)}
